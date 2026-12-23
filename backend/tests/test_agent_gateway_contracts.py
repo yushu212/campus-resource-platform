@@ -401,6 +401,8 @@ def test_agent_preview_blocks_inactive_targets_and_department_rooms(system) -> N
 
 def test_dsh_plugin_static_isolation_uses_public_http_api_only() -> None:
     """Verify the optional DSH Node package never imports Python or accesses DB directly."""
+    if not DSH_PLUGIN_DIR.exists():
+        pytest.skip("optional-agent/ is intentionally omitted from the core API container image")
     source_files = [
         DSH_PLUGIN_DIR / "index.js",
         DSH_PLUGIN_DIR / "tools.js",
