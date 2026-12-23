@@ -129,7 +129,15 @@ class SeatInput(BaseModel):
     room_id: str = Field(min_length=2, max_length=40)
     label: str = Field(min_length=1, max_length=40)
     has_power: bool = False
+    power_type: str | None = Field(default=None, pattern="^(fixed|track|none)$")
     accessible: bool = False
+
+    @model_validator(mode="after")
+    def sync_power_fields(self) -> SeatInput:
+        if self.power_type is None:
+            self.power_type = "fixed" if self.has_power else "none"
+        self.has_power = self.power_type in ("fixed", "track")
+        return self
 
 
 class ActiveInput(BaseModel):
@@ -175,6 +183,7 @@ class AppSettingsInput(BaseModel):
     """Administrator-adjustable project parameters."""
 
     max_booking_hours: int = Field(ge=1, le=24)
+    max_advance_days: int | None = Field(default=None, ge=1, le=30)
 
 
 class AgentActionPreviewInput(BaseModel):

@@ -106,9 +106,22 @@ class Seat(Base):
     room_id: Mapped[str] = mapped_column(ForeignKey("rooms.id", ondelete="CASCADE"), index=True)
     label: Mapped[str] = mapped_column(String(40))
     has_power: Mapped[bool] = mapped_column(Boolean, default=False)
+    power_type: Mapped[str] = mapped_column(String(16), default="none", server_default="none")
     accessible: Mapped[bool] = mapped_column(Boolean, default=False)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     room: Mapped[Room] = relationship(back_populates="seats")
+
+    def __init__(self, **kwargs):
+        raw_type = kwargs.get("power_type")
+        raw_power = bool(kwargs.get("has_power", False))
+        if raw_type in ("fixed", "track"):
+            kwargs["has_power"] = True
+        elif raw_type == "none":
+            kwargs["has_power"] = False
+        else:
+            kwargs["power_type"] = "fixed" if raw_power else "none"
+            kwargs["has_power"] = raw_power
+        super().__init__(**kwargs)
 
 
 class Reservation(Base):

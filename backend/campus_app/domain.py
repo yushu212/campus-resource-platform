@@ -13,7 +13,6 @@ from sqlalchemy.orm import Session
 from campus_app.clock import now_local
 from campus_app.config import (
     APPROVAL_TIMEOUT_HOURS,
-    CHECKIN_LATE_MINUTES,
     SMTP_FROM,
     SMTP_HOST,
     WORK_ORDER_SLA_HOURS,
@@ -128,38 +127,10 @@ def find_seat_conflict(
     end_at: datetime,
     exclude_reservation_id: str | None = None,
 ) -> dict | None:
-    """Return the first active booking/hold that overlaps a seat time range."""
-    hold = db.scalar(
-        select(ResourceHold)
-        .where(
-            ResourceHold.active.is_(True),
-            ResourceHold.start_at < end_at,
-            (ResourceHold.module == "M3") | (ResourceHold.end_at > start_at),
-            ((ResourceHold.resource_type == "seat") & (ResourceHold.resource_id == seat.id))
-            | ((ResourceHold.resource_type == "room") & (ResourceHold.resource_id == seat.room_id)),
-        )
-        .order_by((ResourceHold.module == "M3").desc(), ResourceHold.id)
-        .limit(1)
-    )
-    if hold is not None:
-        return {"module": hold.module, "source_id": hold.source_id, "reason": hold.reason}
-    reservation_query = select(Reservation).where(
-        Reservation.seat_id == seat.id,
-        Reservation.status.in_(ACTIVE_RESERVATION_STATES),
-        Reservation.start_at < end_at,
-        Reservation.end_at > start_at,
-    )
-    if exclude_reservation_id:
-        reservation_query = reservation_query.where(Reservation.id != exclude_reservation_id)
-    reservation = db.scalar(reservation_query.limit(1))
-    if reservation is not None:
-        return {
-            "module": "M1",
-            "source_id": reservation.id,
-            "reason": "座位已被个人预约",
-        }
+    """Delegate M1 seat conflict resolution to the isolated m1_seat module."""
+    from campus_app.modules.m1_seat.service import find_seat_conflict as _m1_find_seat_conflict
 
-    return None
+    return _m1_find_seat_conflict(db, seat, start_at, end_at, exclude_reservation_id)
 
 
 def find_room_conflict(
@@ -201,113 +172,30 @@ def create_reservation(
     data: ReservationInput,
     idempotency_key: str | None = None,
 ) -> Reservation:
-    """Create one conflict-free seat booking; check-in codes belong to room screens."""
-    if not has_permission(db, user, "reservation:create"):
-        raise HTTPException(403, "只有学生账号可以预约座位")
-    if idempotency_key:
-        # Serialize retries of the same user-scoped key, even across rooms.
-        db.scalar(select(User.id).where(User.id == user.id).with_for_update())
-        previous = db.scalar(
-            select(Reservation).where(
-                Reservation.user_id == user.id,
-                Reservation.idempotency_key == idempotency_key,
-            )
-        )
-        if previous is not None:
-            same_request = (
-                previous.seat_id == data.seat_id
-                and previous.start_at == data.start_at
-                and previous.duration_hours == data.duration_hours
-            )
-            if not same_request:
-                raise HTTPException(409, "该请求编号已用于其他预约内容")
-            return previous
-    start_at = data.start_at
-    end_at = start_at + timedelta(hours=data.duration_hours)
-    validate_range(start_at, end_at)
-    maximum_hours = setting_int(db, "max_booking_hours")
-    if data.duration_hours > maximum_hours:
-        raise HTTPException(422, f"当前系统每次最多可预约 {maximum_hours} 小时")
-    seat = db.scalar(select(Seat).where(Seat.id == data.seat_id, Seat.active.is_(True)))
-    if seat is None:
-        raise HTTPException(404, "没有找到可预约的座位")
-    room = db.scalar(select(Room).where(Room.id == seat.room_id).with_for_update())
-    if room is None or not room.active:
-        raise HTTPException(409, "该座位所在空间当前未开放")
-    if not can_access_room(db, user, room):
-        raise HTTPException(404, "没有找到可预约的座位")
-    if not room_hours_allow(room, start_at, end_at):
-        raise HTTPException(422, f"该自习室开放时间为 {room.open_time}–{room.close_time}")
-    conflict = find_seat_conflict(db, seat, start_at, end_at)
-    if conflict:
-        raise HTTPException(409, {"message": conflict["reason"], "source": conflict})
-    reservation = Reservation(
-        id=new_id("RSV"),
-        user_id=user.id,
-        seat_id=seat.id,
-        start_at=start_at,
-        end_at=end_at,
+    """Delegate M1 reservation creation to the isolated m1_seat module."""
+    from campus_app.modules.m1_seat.schemas import M1ReservationInput
+    from campus_app.modules.m1_seat.service import create_reservation as _m1_create_reservation
+
+    m1_input = M1ReservationInput(
+        seat_id=data.seat_id,
+        start_at=data.start_at,
         duration_hours=data.duration_hours,
-        status="confirmed",
-        idempotency_key=idempotency_key,
     )
-    db.add(reservation)
-    write_audit(
-        db,
-        user.id,
-        "reservation.created",
-        "reservation",
-        reservation.id,
-        {"seat_id": seat.id, "start_at": start_at.isoformat(), "end_at": end_at.isoformat()},
-    )
-    notify(
-        db,
-        user.id,
-        "reservation",
-        "座位预约成功",
-        f"座位 {seat.label}，{start_at:%m-%d %H:%M} 开始。请按时签到。",
-        reservation.id,
-        f"reservation:{reservation.id}:created",
-    )
-    return reservation
+    return _m1_create_reservation(db, user, m1_input, idempotency_key)
 
 
 def expire_no_show(db: Session, row: Reservation, current: datetime) -> bool:
-    if row.status != "confirmed" or current < row.start_at + timedelta(
-        minutes=CHECKIN_LATE_MINUTES
-    ):
-        return False
-    row.status = "expired"
-    row.violation = True
-    notify(
-        db,
-        row.user_id,
-        "reservation",
-        "未签到，预约已释放",
-        f"预约 {row.id} 未在签到期限内签到，座位已释放并记录一次违约。",
-        row.id,
-        f"reservation:{row.id}:no-show",
-    )
-    write_audit(db, None, "reservation.no_show", "reservation", row.id, {"violation": True})
-    return True
+    """Delegate M1 no-show expiration to the isolated m1_seat module."""
+    from campus_app.modules.m1_seat.service import expire_no_show as _m1_expire_no_show
+
+    return _m1_expire_no_show(db, row, current)
 
 
 def cancel_reservation(db: Session, user: User, reservation_id: str) -> Reservation:
-    row = db.get(Reservation, reservation_id, with_for_update=True)
-    if row is None or (
-        row.user_id != user.id and not has_permission(db, user, "reservation:manage_all")
-    ):
-        raise HTTPException(404, "没有找到本人预约")
-    if row.user_id == user.id and not has_permission(db, user, "reservation:cancel_own"):
-        raise HTTPException(403, "当前账号没有取消预约的权限")
-    if expire_no_show(db, row, now_local()):
-        db.commit()
-        raise HTTPException(409, "签到期限已过，预约已释放并记录违约")
-    if row.status != "confirmed":
-        raise HTTPException(409, "只有未签到的有效预约可以取消")
-    row.status = "cancelled"
-    write_audit(db, user.id, "reservation.cancelled", "reservation", row.id)
-    return row
+    """Delegate M1 reservation cancellation to the isolated m1_seat module."""
+    from campus_app.modules.m1_seat.service import cancel_reservation as _m1_cancel_reservation
+
+    return _m1_cancel_reservation(db, user, reservation_id)
 
 
 def expire_application(db: Session, application: ClassroomApplication, current: datetime) -> bool:
