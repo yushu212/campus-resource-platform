@@ -6,16 +6,26 @@
     <meta name="theme-color" content="#f6f7f4">
     <title>自习室签到屏幕 · 知栖</title>
     <link rel="stylesheet" href="/screen.css">
-    <script src="/screen.js" defer></script>
+    <script type="module" src="/js/screen-qr.js"></script>
   </head>
   <body>
     <main class="screen-shell">
-      <p class="eyebrow">CAMPUS STUDY SPACE</p>
+      <p class="eyebrow">CAMPUS STUDY SPACE · DUAL-MODE CHECK-IN</p>
       <h1 id="room-name">自习室签到</h1>
       <p id="screen-date" class="screen-date"></p>
       <section id="code-panel" class="code-panel" hidden>
-        <p>今日动态签到码</p>
-        <strong id="daily-code">--------</strong>
+        <div class="dual-checkin-grid">
+          <div class="code-column">
+            <p class="mode-title">方式一：Web 端录入今日动态编码</p>
+            <strong id="daily-code">--------</strong>
+            <span class="mode-caption">打开平台「我的预约」点击输入屏幕今日码</span>
+          </div>
+          <div class="qr-column">
+            <p class="mode-title">方式二：移动端扫描动态二维码</p>
+            <div id="screen-qr-svg" class="qr-svg-frame" aria-label="今日签到二维码"></div>
+            <a id="qr-jump-preview" class="qr-preview-link" href="/" hidden>本机模拟扫码跳转签到 →</a>
+          </div>
+        </div>
         <small id="expires-at"></small>
       </section>
       <p id="screen-message" class="screen-message" role="status">正在连接屏幕服务…</p>
@@ -24,7 +34,7 @@
         <button type="submit">连接这间自习室</button>
       </form>
       <button id="change-token" class="quiet-button" type="button" hidden>更换屏幕令牌</button>
-      <footer>签到码每天更新；请在预约开始后 15 分钟内完成签到。</footer>
+      <footer>签到编码与二维码每日零点自动轮换；请在预约开始后 15 分钟内现场签到。</footer>
     </main>
   </body>
 </html>
