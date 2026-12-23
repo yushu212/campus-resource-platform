@@ -13,6 +13,16 @@ services:
       timeout: 3s
       retries: 20
 
+  mailpit:
+    image: axllent/mailpit:v1.24
+    ports:
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
   api:
     build: .
     command: ["sh", "-c", "uv run alembic -c backend/alembic.ini upgrade head && uv run uvicorn campus_app.main:app --app-dir backend --host 0.0.0.0 --port 8000"]
@@ -26,12 +36,12 @@ services:
       WORK_ORDER_SLA_HOURS: ${WORK_ORDER_SLA_HOURS:-24}
       CHECKIN_LATE_MINUTES: ${CHECKIN_LATE_MINUTES:-15}
       CHECKIN_REMINDER_MINUTES: ${CHECKIN_REMINDER_MINUTES:-10}
-      SMTP_HOST: ${SMTP_HOST:-}
-      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
       SMTP_USERNAME: ${SMTP_USERNAME:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
-      SMTP_FROM: ${SMTP_FROM:-}
-      SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
+      SMTP_FROM: ${SMTP_FROM:-noreply@campus.local}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-false}
       SMTP_SSL: ${SMTP_SSL:-false}
       EMAIL_MAX_ATTEMPTS: ${EMAIL_MAX_ATTEMPTS:-5}
     depends_on:
@@ -51,6 +61,8 @@ services:
     environment: *app-environment
     depends_on:
       api:
+        condition: service_healthy
+      mailpit:
         condition: service_healthy
 
 volumes:

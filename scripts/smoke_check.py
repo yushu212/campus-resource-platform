@@ -13,6 +13,7 @@ from http.cookiejar import CookieJar
 from zoneinfo import ZoneInfo
 
 BASE_URL = os.getenv("SMOKE_BASE_URL", "http://127.0.0.1:8000").rstrip("/")
+MAILPIT_URL = os.getenv("MAILPIT_URL", "").rstrip("/")
 DEMO_PASSWORD = os.getenv("DEMO_PASSWORD", "demo2026")
 
 
@@ -96,7 +97,17 @@ def main() -> int:
         print(f"Expected a conflict, got HTTP {conflict_status}", file=sys.stderr)
         return 1
 
-    print("Smoke check passed: login, seat search, idempotency, and conflict rejection")
+    if MAILPIT_URL:
+        try:
+            with urllib.request.urlopen(f"{MAILPIT_URL}/api/v1/info", timeout=5) as resp:
+                if resp.status != 200:
+                    print(f"Mailpit check failed: HTTP {resp.status}", file=sys.stderr)
+                    return 1
+        except (OSError, TimeoutError, urllib.error.HTTPError) as exc:
+            print(f"Mailpit unreachable at {MAILPIT_URL}: {exc}", file=sys.stderr)
+            return 1
+
+    print("Smoke check passed: login, seat search, idempotency, conflict rejection, and mailpit")
     return 0
 
 

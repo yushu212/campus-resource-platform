@@ -1,0 +1,44 @@
+name: Staging automatic deployment
+
+on:
+  workflow_run:
+    workflows: ["CI and temporary test deployment"]
+    branches: [main]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-staging:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    environment: staging
+    runs-on: self-hosted
+    env:
+      COMPOSE_PROJECT_NAME: campus-staging
+      APP_ENV: staging
+      APP_PORT: ${{ vars.STAGING_APP_PORT || '8100' }}
+      MAILPIT_UI_PORT: ${{ vars.STAGING_MAILPIT_PORT || '8125' }}
+      APP_SECRET: ${{ secrets.STAGING_APP_SECRET || 'staging-development-only-change-me' }}
+      POSTGRES_PASSWORD: ${{ secrets.STAGING_POSTGRES_PASSWORD || 'campus-staging-only' }}
+      SEED_DEMO_DATA: "true"
+    steps:
+      - name: Check out main branch
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Deploy staging containers (isolated from production)
+        run: docker compose -f compose.yaml -f compose.staging.yaml up --detach --build --remove-orphans
+
+      - name: Smoke-check staging API and Mailpit inbox
+        run: python3 scripts/smoke_check.py
+        env:
+          SMOKE_BASE_URL: http://127.0.0.1:${{ env.APP_PORT }}
+          MAILPIT_URL: http://127.0.0.1:${{ env.MAILPIT_UI_PORT }}
+
+      - name: Show staging logs on failure
+        if: failure()
+        run: docker compose -f compose.yaml -f compose.staging.yaml logs --tail=100

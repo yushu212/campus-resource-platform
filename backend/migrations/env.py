@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import sys
 from logging.config import fileConfig
 from pathlib import Path
@@ -13,10 +14,13 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT_ROOT / "backend"))
 
 from campus_app import models as _models  # noqa: E402,F401
-from campus_app.config import DATABASE_URL  # noqa: E402
+from campus_app.config import DATABASE_URL as DEFAULT_DATABASE_URL  # noqa: E402
 from campus_app.db import Base  # noqa: E402
 
 config = context.config
+DATABASE_URL = (
+    os.getenv("DATABASE_URL") or config.get_main_option("sqlalchemy.url") or DEFAULT_DATABASE_URL
+)
 config.set_main_option("sqlalchemy.url", DATABASE_URL.replace("%", "%%"))
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)

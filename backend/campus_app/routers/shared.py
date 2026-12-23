@@ -555,20 +555,46 @@ def admin_audit(
     db: DbSession,
     user: CurrentUser,
     limit: int = Query(default=100, ge=1, le=500),
+    offset: int = Query(default=0, ge=0),
+    actor: str | None = Query(default=None, max_length=64),
+    action: str | None = Query(default=None, max_length=64),
+    entity_type: str | None = Query(default=None, max_length=64),
+    entity_id: str | None = Query(default=None, max_length=64),
+    from_at: datetime | None = Query(default=None),
+    to_at: datetime | None = Query(default=None),
 ) -> list[dict]:
-    """Read recent business audit events; access is administrator-only."""
+    """Read business audit events with multi-dimensional filtering; admin-only."""
     if not has_permission(db, user, "audit:read"):
         raise HTTPException(403, "只有管理员可以查看操作审计")
+    statement = select(AuditEvent).options(joinedload(AuditEvent.actor))
+    if actor:
+        actor_key = actor.strip()
+        if actor_key.lower() in {"system", "系统任务"}:
+            statement = statement.where(AuditEvent.actor_id.is_(None))
+        else:
+            statement = statement.join(User, AuditEvent.actor_id == User.id).where(
+                or_(User.username == actor_key, User.display_name.contains(actor_key))
+            )
+    if action:
+        statement = statement.where(AuditEvent.action.contains(action.strip()))
+    if entity_type:
+        statement = statement.where(AuditEvent.entity_type == entity_type.strip())
+    if entity_id:
+        statement = statement.where(AuditEvent.entity_id == entity_id.strip())
+    if from_at is not None:
+        statement = statement.where(AuditEvent.created_at >= from_at)
+    if to_at is not None:
+        statement = statement.where(AuditEvent.created_at <= to_at)
     rows = db.scalars(
-        select(AuditEvent)
-        .options(joinedload(AuditEvent.actor))
-        .order_by(AuditEvent.created_at.desc())
+        statement.order_by(AuditEvent.created_at.desc(), AuditEvent.id.desc())
+        .offset(offset)
         .limit(limit)
     ).all()
     return [
         {
             "id": row.id,
             "actor": row.actor.display_name if row.actor else "系统任务",
+            "actor_username": row.actor.username if row.actor else "system",
             "action": row.action,
             "entity_type": row.entity_type,
             "entity_id": row.entity_id,

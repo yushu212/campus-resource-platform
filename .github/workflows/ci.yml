@@ -39,10 +39,11 @@ jobs:
           node --check optional-agent/dsh-campus-resource/index.js
           npm pack --dry-run ./optional-agent/dsh-campus-resource
 
-      - name: Replay migrations from an empty database
-        run: uv run alembic -c backend/alembic.ini upgrade head
-        env:
-          DATABASE_URL: sqlite:////tmp/campus-migration-empty.db
+      - name: Replay migrations and verify data-preserving upgrade
+        run: uv run python scripts/check_migrations.py
+
+      - name: Verify tests kill injected business-logic mutations
+        run: uv run python scripts/mutation_check.py
 
       - name: Build and start a fresh PostgreSQL test environment
         run: |
@@ -51,6 +52,9 @@ jobs:
 
       - name: Exercise the running test environment
         run: python3 scripts/smoke_check.py
+        env:
+          SMOKE_BASE_URL: http://127.0.0.1:8000
+          MAILPIT_URL: http://127.0.0.1:8025
 
       - name: Show service logs after failure
         if: failure()
