@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="469" viewBox="0 0 1080 469" role="img" aria-labelledby="title desc" lang="zh-CN">
+<title id="title">同一个故障，10 点和 12 点的预约怎样处理？</title>
+<desc id="desc">9 点 55 分开始维修。10 点的预约已在提前 15 分钟的保护范围内，立即通知并免责。12 点预约先保留，若 11 点已经验收则照常使用，若 11 点 45 分仍未修复则在复查时免责。</desc>
+<style>text{font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",Arial,sans-serif}</style>
+<rect x="0" y="0" width="1080" height="469" rx="16" fill="#f5f8fa" stroke="none" stroke-width="1.5"/>
+<rect x="0" y="0" width="1080" height="72" rx="0" fill="#12344a" stroke="none" stroke-width="1.5"/>
+<rect x="30" y="17" width="52" height="38" rx="8" fill="#b7f0dd" stroke="none" stroke-width="1.5"/>
+<text x="56" y="45" fill="#12344a" font-weight="750" text-anchor="middle" font-size="25">06</text>
+<text x="103" y="47" fill="#ffffff" font-weight="680" text-anchor="start" font-size="29">同一个故障，10 点和 12 点的预约怎样处理？</text>
+<rect x="28" y="183" width="194" height="122" rx="15" fill="#12344a" stroke="none" stroke-width="1.5"/>
+<g transform="translate(47 205) scale(0.85)">
+<path d="M22 5a10 10 0 0 0 -9 13L4 29Q1 34 7 37Q10 38 13 35L24 23A10 10 0 0 0 36 11L29 17L22 11L28 5Z" stroke="#b7f0dd" fill="none" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="97" y="234" fill="#ffffff" font-weight="700" text-anchor="start" font-size="30">09:55</text>
+<text x="125" y="276" fill="#ffffff" font-weight="600" text-anchor="middle" font-size="22">座位开始维修</text>
+<path d="M222 244H258V147H293M258 244V334H293" stroke="#455f6e" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="258" cy="244" r="5" fill="#455f6e" stroke="none" stroke-width="2"/>
+<rect x="293" y="97" width="261" height="102" rx="12" fill="#ffebe4" stroke="none" stroke-width="1.5"/>
+<text x="424" y="138" fill="#ad3e23" font-weight="700" text-anchor="middle" font-size="25">10:00 的预约</text>
+<text x="424" y="173" fill="#ad3e23" font-weight="500" text-anchor="middle" font-size="22">只差 5 分钟</text>
+<path d="M570 148H656m-10 -8l10 8-10 8" stroke="#ad3e23" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="672" y="97" width="380" height="102" rx="12" fill="#ffffff" stroke="#c5d6dd" stroke-width="1.5"/>
+<text x="695" y="138" fill="#183b4f" font-weight="680" text-anchor="start" font-size="25">立即免责取消</text>
+<text x="695" y="173" fill="#455f6e" font-weight="500" text-anchor="start" font-size="22">通知学生换座，不记违约</text>
+<rect x="293" y="281" width="261" height="106" rx="12" fill="#e6f1fc" stroke="none" stroke-width="1.5"/>
+<text x="424" y="322" fill="#245c99" font-weight="700" text-anchor="middle" font-size="25">12:00 的预约</text>
+<text x="424" y="359" fill="#245c99" font-weight="500" text-anchor="middle" font-size="22">先保留，继续检查</text>
+<path d="M554 334H608V271H672M608 334V392H672" stroke="#455f6e" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="608" cy="334" r="5" fill="#455f6e" stroke="none" stroke-width="2"/>
+<rect x="672" y="222" width="380" height="99" rx="12" fill="#dcf4e9" stroke="none" stroke-width="1.5"/>
+<text x="696" y="262" fill="#006957" font-weight="700" text-anchor="start" font-size="24">11:00 已验收</text>
+<text x="696" y="297" fill="#006957" font-weight="500" text-anchor="start" font-size="22">中午可以照常入座</text>
+<rect x="672" y="343" width="380" height="99" rx="12" fill="#ffebe4" stroke="none" stroke-width="1.5"/>
+<text x="696" y="383" fill="#ad3e23" font-weight="700" text-anchor="start" font-size="24">11:45 仍在维修</text>
+<text x="696" y="418" fill="#ad3e23" font-weight="500" text-anchor="start" font-size="22">复查时免责取消并通知换座</text>
+</svg>

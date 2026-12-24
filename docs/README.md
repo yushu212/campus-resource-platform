@@ -1,6 +1,6 @@
 # 项目资料
 
-[返回首页](../README.md) · [完整目录和代码入口](02-architecture/仓库目录说明.md) · [答辩提纲](../deliverables/答辩提纲.md)
+[返回首页](../README.md) · [图文课程汇报](../deliverables/AI协作开发与工程伦理实践汇报.md) · [完整目录和代码入口](02-architecture/仓库目录说明.md) · [答辩提纲](../deliverables/答辩提纲.md)
 
 | 要回答的问题 | 从这里开始 | 继续核对 |
 |---|---|---|

@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="477" viewBox="0 0 1080 477" role="img" aria-labelledby="title desc" lang="zh-CN">
+<title id="title">同一次断网测试，为什么前后结果相反？</title>
+<desc id="desc">早期主服务绕过资源服务直接写库，断网也能取消。修正后必须由资源服务处理，无法连接时保留占用，恢复后允许重试。</desc>
+<style>text{font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",Arial,sans-serif}</style>
+<rect x="0" y="0" width="1080" height="477" rx="16" fill="#f5f8fa" stroke="none" stroke-width="1.5"/>
+<rect x="0" y="0" width="1080" height="72" rx="0" fill="#12344a" stroke="none" stroke-width="1.5"/>
+<rect x="30" y="17" width="52" height="38" rx="8" fill="#b7f0dd" stroke="none" stroke-width="1.5"/>
+<text x="56" y="45" fill="#12344a" font-weight="750" text-anchor="middle" font-size="25">04</text>
+<text x="103" y="47" fill="#ffffff" font-weight="680" text-anchor="start" font-size="29">同一次断网测试，为什么前后结果相反？</text>
+<text x="34" y="160" fill="#ad3e23" font-weight="680" text-anchor="start" font-size="24">早期实现</text>
+<text x="34" y="192" fill="#ad3e23" font-weight="500" text-anchor="start" font-size="21">取消竟然成功</text>
+<rect x="207" y="136" width="203" height="68" rx="10" fill="#ffffff" stroke="#c5d6dd" stroke-width="1.5"/>
+<g transform="translate(222 151) scale(0.92)">
+<path d="M4 6H36V34H4ZM4 15H36M10 10H11M16 10H17M11 22H29M11 27H22" stroke="#183b4f" fill="none" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="273" y="179" fill="#183b4f" font-weight="650" text-anchor="start" font-size="23">主服务</text>
+<rect x="529" y="136" width="203" height="68" rx="10" fill="#ffffff" stroke="#c5d6dd" stroke-width="1.5"/>
+<g transform="translate(544 151) scale(0.92)">
+<path d="M4 5H36V17H4ZM4 23H36V35H4ZM10 11H12M10 29H12M22 11H30M22 29H30" stroke="#455f6e" fill="none" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="595" y="179" fill="#455f6e" font-weight="650" text-anchor="start" font-size="23">资源服务</text>
+<rect x="850" y="136" width="203" height="68" rx="10" fill="#ffffff" stroke="#c5d6dd" stroke-width="1.5"/>
+<g transform="translate(865 151) scale(0.92)">
+<path d="M4 10C4 1 36 1 36 10V30C36 39 4 39 4 30ZM4 10C4 19 36 19 36 10M4 20C4 29 36 29 36 20" stroke="#183b4f" fill="none" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="916" y="179" fill="#183b4f" font-weight="650" text-anchor="start" font-size="23">数据库</text>
+<path d="M309 136V102H951V132m-8 -9l8 9 8 -9" stroke="#ad3e23" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="460" y="80" width="344" height="44" rx="10" fill="#ffebe4" stroke="none" stroke-width="1.5"/>
+<text x="632" y="110" fill="#ad3e23" font-weight="600" text-anchor="middle" font-size="22">绕过资源服务，直接改数据</text>
+<path d="M414 170H523" stroke="#455f6e" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 7"/>
+<circle cx="470" cy="170" r="16" fill="#ad3e23" stroke="none" stroke-width="2"/>
+<path d="M465 165l10 10m0 -10l-10 10" stroke="#ffffff" fill="none" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M31 236H1049" stroke="#c5d6dd" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="34" y="292" fill="#006957" font-weight="680" text-anchor="start" font-size="24">修正后</text>
+<text x="34" y="324" fill="#006957" font-weight="500" text-anchor="start" font-size="21">保留原占用</text>
+<rect x="207" y="268" width="203" height="68" rx="10" fill="#ffffff" stroke="#c5d6dd" stroke-width="1.5"/>
+<g transform="translate(222 283) scale(0.92)">
+<path d="M4 6H36V34H4ZM4 15H36M10 10H11M16 10H17M11 22H29M11 27H22" stroke="#183b4f" fill="none" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="273" y="311" fill="#183b4f" font-weight="650" text-anchor="start" font-size="23">主服务</text>
+<rect x="529" y="268" width="203" height="68" rx="10" fill="#ffffff" stroke="#c5d6dd" stroke-width="1.5"/>
+<g transform="translate(544 283) scale(0.92)">
+<path d="M4 5H36V17H4ZM4 23H36V35H4ZM10 11H12M10 29H12M22 11H30M22 29H30" stroke="#455f6e" fill="none" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="595" y="311" fill="#455f6e" font-weight="650" text-anchor="start" font-size="23">资源服务</text>
+<rect x="850" y="268" width="203" height="68" rx="10" fill="#ffffff" stroke="#c5d6dd" stroke-width="1.5"/>
+<g transform="translate(865 283) scale(0.92)">
+<path d="M4 10C4 1 36 1 36 10V30C36 39 4 39 4 30ZM4 10C4 19 36 19 36 10M4 20C4 29 36 29 36 20" stroke="#183b4f" fill="none" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="916" y="311" fill="#183b4f" font-weight="650" text-anchor="start" font-size="23">数据库</text>
+<path d="M413 302H523" stroke="#ad3e23" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 7"/>
+<circle cx="470" cy="302" r="16" fill="#ad3e23" stroke="none" stroke-width="2"/>
+<path d="M465 297l10 10m0 -10l-10 10" stroke="#ffffff" fill="none" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="470" y="362" fill="#ad3e23" font-weight="600" text-anchor="middle" font-size="21">无法连接，停止操作</text>
+<path d="M740 302H844" stroke="#c5d6dd" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 7"/>
+<text x="944" y="362" fill="#455f6e" font-weight="600" text-anchor="middle" font-size="21">数据未变</text>
+<rect x="24" y="391" width="1032" height="64" rx="12" fill="#dcf4e9" stroke="none" stroke-width="1.5"/>
+<circle cx="66" cy="423" r="16" fill="#006957" stroke="none" stroke-width="2"/>
+<path d="M59 423l5 5 9 -10" stroke="#ffffff" fill="none" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="99" y="432" fill="#006957" font-weight="700" text-anchor="start" font-size="24">服务恢复后</text>
+<text x="276" y="432" fill="#183b4f" font-weight="500" text-anchor="start" font-size="24">按原申请重试两次</text>
+<path d="M507 423H573m-10 -8l10 8-10 8" stroke="#006957" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="613" y="432" fill="#183b4f" font-weight="600" text-anchor="start" font-size="24">取消成功，只留一条取消记录</text>
+</svg>
