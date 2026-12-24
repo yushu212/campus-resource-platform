@@ -1,6 +1,6 @@
 import { api, escapeHtml } from './api-client.js';
 
-export function bindRecords({ $, getUser, hasPermission, button, recordCard, emptyState }) {
+export function bindRecords({ $, getUser, hasPermission, button, recordCard, emptyState, timeRange }) {
   async function refreshApplications(container = '#classroom-list', pendingOnly = false) {
     if (!getUser()) return;
     try {
