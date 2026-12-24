@@ -1,68 +1,110 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1140" height="678" viewBox="0 0 1140 678" role="img" aria-labelledby="title desc">
-<title id="title">知栖校园资源服务平台 · 系统架构与六人分工</title>
-<desc id="desc">浏览器与可选插件经主服务访问各业务包。M2 与 M3 通过 HTTP 请求独立的 D 资源服务。应用、资源服务和后台任务共用数据库。</desc>
-<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path fill="#587568" d="M0 0L6 3 0 6Z"/></marker></defs>
-<style>text{font-family:'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif;fill:#183e34;font-size:16px}.bold{font-size:19px;font-weight:650}.note{font-size:15px;fill:#455e56}.label{font-size:15px;font-weight:bold;fill:#8b5524}.light{fill:white}.title{font-size:25px;font-weight:bold}</style>
-<rect width="1140" height="678" rx="20" fill="#f4f7f4"/>
-<text x="32" y="45" text-anchor="start" class="title">知栖  /  系统架构与六人分工</text>
-<text x="1108" y="44" text-anchor="end" class="note">浏览器只访问公开 API     ·     资源服务限内部网络</text>
-<rect x="32" y="68" width="326" height="48" rx="12" fill="#ffffff" stroke="#c6d9ce"/>
-<text x="195.0" y="98" text-anchor="middle" class="bold">签到屏幕   ·   A</text>
-<path d="M195.0 116v25" stroke="#587568" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
-<rect x="374" y="68" width="390" height="48" rx="12" fill="#ffffff" stroke="#c6d9ce"/>
-<text x="569.0" y="98" text-anchor="middle" class="bold">学生、审批、维修与管理页面   ·   A–D</text>
-<path d="M569.0 116v25" stroke="#587568" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
-<rect x="780" y="68" width="328" height="48" rx="12" fill="#ffffff" stroke="#c6d9ce"/>
-<text x="944.0" y="98" text-anchor="middle" class="bold">可选 DSH 插件   ·   F</text>
-<path d="M944.0 116v25" stroke="#587568" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
-<rect x="32" y="145" width="1076" height="51" rx="12" fill="#245343" stroke="#245343"/>
-<text x="570" y="177" text-anchor="middle" class="bold light">FastAPI 主服务   ·   8000     /     公开接口  /api/v1     ·     会话认证与服务端鉴权</text>
-<path d="M134 196v21" stroke="#587568" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
-<rect x="32" y="221" width="204" height="111" rx="12" fill="#fff" stroke="#c6d9ce"/>
-<text x="134" y="253" text-anchor="middle" class="bold">A   座位预约</text>
-<text x="134" y="283" text-anchor="middle" class="note">M1 · 搜索与签到</text>
-<text x="134" y="308" text-anchor="middle" class="note">个人预约与违约</text>
-<path d="M352 196v21" stroke="#587568" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
-<rect x="250" y="221" width="204" height="111" rx="12" fill="#fff" stroke="#c6d9ce"/>
-<text x="352" y="253" text-anchor="middle" class="bold">B   教室申请</text>
-<text x="352" y="283" text-anchor="middle" class="note">M2 · 两级审批</text>
-<text x="352" y="308" text-anchor="middle" class="note">终审锁室与取消</text>
-<path d="M570 196v21" stroke="#587568" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
-<rect x="468" y="221" width="204" height="111" rx="12" fill="#fff" stroke="#c6d9ce"/>
-<text x="570" y="253" text-anchor="middle" class="bold">C   物业报修</text>
-<text x="570" y="283" text-anchor="middle" class="note">M3 · 工单与验收</text>
-<text x="570" y="308" text-anchor="middle" class="note">维修下架与免责</text>
-<path d="M788 196v21" stroke="#587568" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
-<rect x="686" y="221" width="204" height="111" rx="12" fill="#e0efe5" stroke="#c6d9ce"/>
-<text x="788" y="253" text-anchor="middle" class="bold">D   公共服务</text>
-<text x="788" y="283" text-anchor="middle" class="note">角色权限与空间目录</text>
-<text x="788" y="308" text-anchor="middle" class="note">行锁与预约利用率</text>
-<path d="M1006 196v21" stroke="#587568" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
-<rect x="904" y="221" width="204" height="111" rx="12" fill="#fff" stroke="#c6d9ce"/>
-<text x="1006" y="253" text-anchor="middle" class="bold">F   Agent 网关</text>
-<text x="1006" y="283" text-anchor="middle" class="note">动作预览与确认</text>
-<text x="1006" y="308" text-anchor="middle" class="note">执行时复核权限</text>
-<path d="M352 332v62" stroke="#587568" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
-<path d="M570 332v62" stroke="#587568" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
-<text x="461" y="357" text-anchor="middle" class="label">HTTP PUT / DELETE</text>
-<text x="461" y="379" text-anchor="middle" class="label">/internal/v1/holds</text>
-<rect x="250" y="398" width="422" height="101" rx="12" fill="#fff2dd" stroke="#e2c28e"/>
-<text x="461" y="430" text-anchor="middle" class="bold">D   独立资源服务   ·   8001</text>
-<text x="461" y="458" text-anchor="middle" class="note">m2/{申请号}    ·    m3/{工单号}</text>
-<text x="461" y="482" text-anchor="middle" class="note">重新鉴权，原子写入状态、来源占用与通知</text>
-<rect x="32" y="398" width="204" height="101" rx="12" fill="#ffffff" stroke="#c6d9ce"/>
-<text x="134" y="429" text-anchor="middle" class="bold">占用查询</text>
-<text x="134" y="458" text-anchor="middle" class="note">M1 读预约及占用</text>
-<text x="134" y="482" text-anchor="middle" class="note">返回模块与来源单号</text>
-<path d="M134 332v62" stroke="#587568" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
-<rect x="686" y="398" width="422" height="101" rx="12" fill="#ffffff" stroke="#c6d9ce"/>
-<text x="897" y="430" text-anchor="middle" class="bold">E   后台任务与投递</text>
-<text x="897" y="458" text-anchor="middle" class="note">提醒、未签到释放、审批超时、工单升级</text>
-<text x="897" y="482" text-anchor="middle" class="note">站内通知与 SMTP 邮件</text>
-<path d="M134 499v31" stroke="#587568" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
-<path d="M461 499v31" stroke="#587568" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
-<path d="M897 499v31" stroke="#587568" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
-<rect x="32" y="534" width="1076" height="62" rx="12" fill="#e0efe5" stroke="#c6d9ce"/>
-<text x="570" y="572" text-anchor="middle" class="bold">共享存储    /    SQLite 或 PostgreSQL     ·     Reservation 个人预约     ·     ResourceHold 跨模块占用</text>
-<text x="570" y="640" text-anchor="middle" class="bold">E   数据库迁移与交付     ·     Alembic 版本迁移     /     GitHub Actions 自动检查     /     生产发布需单独审批</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 950" width="1200" height="950" role="img" aria-labelledby="title desc" lang="zh-CN">
+<title id="title">知栖校园资源服务平台 · 架构与六人分工</title>
+<desc id="desc">浏览器与可选 DSH 插件调用主服务。A 管座位，B 管审批，C 管维修，D 管公共层和独立资源进程，E 管后台与交付，F 管智能助手。B 和 C 的占用经过内部 HTTP，主服务、资源服务与后台任务访问同一数据库。</desc>
+<style>text{font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC","WenQuanYi Micro Hei",Arial,sans-serif}</style>
+<defs>
+<marker id="arrow" markerWidth="10" markerHeight="10" refX="7" refY="5" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path fill="#315775" d="M0 0L9 5 0 10Z"/></marker>
+<marker id="hold" markerWidth="12" markerHeight="12" refX="9" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path fill="#ad490d" d="M0 0L11 6 0 12Z"/></marker>
+</defs>
+<rect x="0" y="0" width="1200" height="950" rx="0" fill="#f4f7fa" stroke="none" stroke-width="1.5"/>
+<rect x="0" y="0" width="1200" height="108" rx="0" fill="#102e48" stroke="none" stroke-width="1.5"/>
+<text x="38" y="48" font-size="34" font-weight="700" fill="#ffffff" text-anchor="start">知栖校园资源服务平台</text>
+<text x="40" y="84" font-size="21" font-weight="500" fill="#c0f5e4" text-anchor="start">系统架构与六人分工    /    复旦大学 · 第 29 组</text>
+<g transform="translate(848 12)" stroke="#88cbbf" fill="none" stroke-width="2.4" stroke-linejoin="round">
+<path d="M0 80H318 M30 80V45H121V80 M197 80V45H288V80 M20 45H121V35H42Z M197 35H276L298 45H197 M121 35V23L159 5 197 23V35 M114 24H204 M130 80V31H188V80 M145 80V64A14 14 0 0 1 173 64V80 M155 80V66H163V80"/><circle cx="159" cy="38" r="8"/><path d="M159 33V38L164 40 M8 11l10 5 9-7 M282 19l8 4 10-7"/>
+<path d="M42 53h8v9h-8Z M42 69h8v11"/>
+<path d="M61 53h8v9h-8Z M61 69h8v11"/>
+<path d="M80 53h8v9h-8Z M80 69h8v11"/>
+<path d="M99 53h8v9h-8Z M99 69h8v11"/>
+<path d="M209 53h8v9h-8Z M209 69h8v11"/>
+<path d="M228 53h8v9h-8Z M228 69h8v11"/>
+<path d="M247 53h8v9h-8Z M247 69h8v11"/>
+<path d="M266 53h8v9h-8Z M266 69h8v11"/>
+</g>
+<!-- Clients reach only the public API. -->
+<rect x="36" y="130" width="790" height="72" rx="14" fill="#ffffff" stroke="#c7d7e2" stroke-width="1.5"/>
+<path d="M58 149h44v29H58Z M80 178v7 M68 185h24 M58 156h44" fill="none" stroke="#205a91" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" />
+<text x="122" y="174" font-size="25" font-weight="700" fill="#16364d" text-anchor="start">浏览器</text>
+<text x="230" y="174" font-size="22" font-weight="500" fill="#395567" text-anchor="start">学生、审批人、维修人员、管理员及房间签到屏</text>
+<rect x="848" y="130" width="316" height="72" rx="14" fill="#f1edff" stroke="#d2c7ed" stroke-width="1.5"/>
+<rect x="868" y="147" width="38" height="38" rx="10" fill="#6245a2" stroke="none" stroke-width="1.5"/>
+<text x="887" y="174" font-size="24" font-weight="750" fill="#ffffff" text-anchor="middle">F</text>
+<text x="920" y="174" font-size="23" font-weight="700" fill="#6245a2" text-anchor="start">DSH 插件（可选）</text>
+<path d="M170 202V250" fill="none" stroke="#315775" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
+<path d="M1012 202V250" fill="none" stroke="#315775" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)"/>
+<text x="587" y="234" font-size="20" font-weight="600" fill="#395567" text-anchor="middle">公开 HTTP 接口    /api/v1</text>
+<!-- API process and its four user-facing modules. -->
+<rect x="36" y="254" width="1128" height="212" rx="18" fill="#deecef" stroke="#bdd5da" stroke-width="1.5"/>
+<rect x="56" y="269" width="38" height="38" rx="10" fill="#006c65" stroke="none" stroke-width="1.5"/>
+<text x="75" y="296" font-size="24" font-weight="750" fill="#ffffff" text-anchor="middle">D</text>
+<text x="109" y="297" font-size="25" font-weight="700" fill="#16364d" text-anchor="start">主服务  ·  FastAPI   :8000</text>
+<text x="1139" y="296" font-size="21" font-weight="600" fill="#006c65" text-anchor="end">统一鉴权    /    空间目录    /    资源锁    /    运营统计</text>
+<rect x="56" y="322" width="257" height="126" rx="12" fill="#ffffff" stroke="none" stroke-width="1.5"/>
+<rect x="72" y="333" width="38" height="38" rx="10" fill="#205a91" stroke="none" stroke-width="1.5"/>
+<text x="91" y="360" font-size="24" font-weight="750" fill="#ffffff" text-anchor="middle">A</text>
+<text x="122" y="361" font-size="24" font-weight="700" fill="#16364d" text-anchor="start">座位预约</text>
+<text x="296" y="360" font-size="19" font-weight="650" fill="#205a91" text-anchor="end">M1</text>
+<text x="73" y="398" font-size="21" font-weight="500" fill="#395567" text-anchor="start">查座、预约与取消</text>
+<text x="73" y="430" font-size="21" font-weight="500" fill="#395567" text-anchor="start">动态码与扫码签到</text>
+<rect x="333" y="322" width="257" height="126" rx="12" fill="#ffffff" stroke="none" stroke-width="1.5"/>
+<rect x="349" y="333" width="38" height="38" rx="10" fill="#006c65" stroke="none" stroke-width="1.5"/>
+<text x="368" y="360" font-size="24" font-weight="750" fill="#ffffff" text-anchor="middle">B</text>
+<text x="399" y="361" font-size="24" font-weight="700" fill="#16364d" text-anchor="start">教室申请</text>
+<text x="573" y="360" font-size="19" font-weight="650" fill="#006c65" text-anchor="end">M2</text>
+<text x="350" y="398" font-size="21" font-weight="500" fill="#395567" text-anchor="start">两级审批与驳回</text>
+<text x="350" y="430" font-size="21" font-weight="500" fill="#395567" text-anchor="start">终审锁室、撤销释放</text>
+<rect x="610" y="322" width="257" height="126" rx="12" fill="#ffffff" stroke="none" stroke-width="1.5"/>
+<rect x="626" y="333" width="38" height="38" rx="10" fill="#ad490d" stroke="none" stroke-width="1.5"/>
+<text x="645" y="360" font-size="24" font-weight="750" fill="#ffffff" text-anchor="middle">C</text>
+<text x="676" y="361" font-size="24" font-weight="700" fill="#16364d" text-anchor="start">物业报修</text>
+<text x="850" y="360" font-size="19" font-weight="650" fill="#ad490d" text-anchor="end">M3</text>
+<text x="627" y="398" font-size="21" font-weight="500" fill="#395567" text-anchor="start">派单、开工与验收</text>
+<text x="627" y="430" font-size="21" font-weight="500" fill="#395567" text-anchor="start">受影响预约免责</text>
+<rect x="887" y="322" width="257" height="126" rx="12" fill="#ffffff" stroke="none" stroke-width="1.5"/>
+<rect x="903" y="333" width="38" height="38" rx="10" fill="#6245a2" stroke="none" stroke-width="1.5"/>
+<text x="922" y="360" font-size="24" font-weight="750" fill="#ffffff" text-anchor="middle">F</text>
+<text x="953" y="361" font-size="24" font-weight="700" fill="#16364d" text-anchor="start">智能助手</text>
+<text x="904" y="398" font-size="21" font-weight="500" fill="#395567" text-anchor="start">缺参追问、操作预览</text>
+<text x="904" y="430" font-size="21" font-weight="500" fill="#395567" text-anchor="start">确认时重新鉴权</text>
+<!-- The application uses the database directly for ordinary business records. -->
+<path d="M74 475V742" fill="none" stroke="#315775" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+<text x="96" y="566" font-size="22" font-weight="700" fill="#205a91" text-anchor="start">主服务读写</text>
+<text x="96" y="602" font-size="20" font-weight="500" fill="#395567" text-anchor="start">个人预约、申请、工单</text>
+<text x="96" y="634" font-size="20" font-weight="500" fill="#395567" text-anchor="start">查座时读取占用来源</text>
+<path d="M462 448V484H739V448" fill="none" stroke="#ad490d" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+<path d="M600 484V538" fill="none" stroke="#ad490d" stroke-width="3.3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#hold)"/>
+<text x="580" y="521" font-size="20" font-weight="700" fill="#ad490d" text-anchor="end">内部 HTTP</text>
+<text x="620" y="521" font-size="20" font-weight="700" fill="#ad490d" text-anchor="start">PUT / DELETE</text>
+<rect x="326" y="543" width="514" height="156" rx="16" fill="#fff4e5" stroke="#eccaa1" stroke-width="1.5"/>
+<rect x="348" y="560" width="38" height="38" rx="10" fill="#ad490d" stroke="none" stroke-width="1.5"/>
+<text x="367" y="587" font-size="24" font-weight="750" fill="#ffffff" text-anchor="middle">D</text>
+<text x="402" y="589" font-size="25" font-weight="700" fill="#ad490d" text-anchor="start">独立资源服务   :8001</text>
+<text x="348" y="631" font-size="22" font-weight="600" fill="#16364d" text-anchor="start">按申请号或工单号建立、释放占用</text>
+<text x="348" y="670" font-size="21" font-weight="500" fill="#395567" text-anchor="start">一次提交业务状态、占用、审计与通知</text>
+<rect x="860" y="543" width="304" height="156" rx="16" fill="#ffffff" stroke="#c7d7e2" stroke-width="1.5"/>
+<rect x="879" y="560" width="38" height="38" rx="10" fill="#205a91" stroke="none" stroke-width="1.5"/>
+<text x="898" y="587" font-size="24" font-weight="750" fill="#ffffff" text-anchor="middle">E</text>
+<text x="932" y="588" font-size="24" font-weight="700" fill="#16364d" text-anchor="start">后台任务</text>
+<text x="879" y="629" font-size="21" font-weight="500" fill="#395567" text-anchor="start">提醒、超时与维修复查</text>
+<text x="879" y="668" font-size="21" font-weight="600" fill="#205a91" text-anchor="start">邮件投递  →  SMTP</text>
+<path d="M600 707V742" fill="none" stroke="#315775" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+<path d="M1012 707V742" fill="none" stroke="#315775" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+<rect x="36" y="752" width="1128" height="103" rx="16" fill="#102e48" stroke="none" stroke-width="1.5"/>
+<path d="M65 784C65 772 117 772 117 784V823C117 836 65 836 65 823Z M65 784C65 797 117 797 117 784 M65 804C65 817 117 817 117 804" fill="none" stroke="#c0f5e4" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round" />
+<text x="143" y="795" font-size="25" font-weight="700" fill="#ffffff" text-anchor="start">共享数据库</text>
+<text x="143" y="830" font-size="20" font-weight="500" fill="#c0f5e4" text-anchor="start">SQLite  /  PostgreSQL</text>
+<path d="M392 771V835" fill="none" stroke="#456680" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+<text x="425" y="795" font-size="22" font-weight="650" fill="#c0f5e4" text-anchor="start">Reservation</text>
+<text x="425" y="830" font-size="21" font-weight="500" fill="#ffffff" text-anchor="start">个人预约与签到</text>
+<text x="653" y="795" font-size="22" font-weight="650" fill="#c0f5e4" text-anchor="start">ResourceHold</text>
+<text x="653" y="830" font-size="21" font-weight="500" fill="#ffffff" text-anchor="start">占用模块与来源单号</text>
+<text x="928" y="795" font-size="22" font-weight="650" fill="#c0f5e4" text-anchor="start">通知与审计</text>
+<text x="928" y="830" font-size="21" font-weight="500" fill="#ffffff" text-anchor="start">投递记录、操作人</text>
+<rect x="37" y="883" width="38" height="38" rx="10" fill="#205a91" stroke="none" stroke-width="1.5"/>
+<text x="56" y="910" font-size="24" font-weight="750" fill="#ffffff" text-anchor="middle">E</text>
+<text x="91" y="911" font-size="23" font-weight="700" fill="#16364d" text-anchor="start">工程交付</text>
+<text x="239" y="911" font-size="21" font-weight="600" fill="#395567" text-anchor="start">Alembic 数据迁移</text>
+<text x="462" y="911" font-size="21" font-weight="600" fill="#395567" text-anchor="start">GitHub Actions 自动测试</text>
+<text x="754" y="911" font-size="21" font-weight="600" fill="#395567" text-anchor="start">Compose 联调环境</text>
+<text x="1164" y="911" font-size="21" font-weight="600" fill="#395567" text-anchor="end">生产发布需审批</text>
 </svg>

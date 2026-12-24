@@ -28,4 +28,4 @@ from campus_app.modules.m2_classroom.service import decide_classroom_application
 
 单跑 `uv run pytest -q backend/tests/test_arch_boundaries.py`，得到 1 失败、7 通过。失败报告定位到 booking.py 第 152 行，原因为 cross-module import。未注入的版本通过。该实验检验依赖守护是否生效。断网测试则检查两种取消入口都保留原占用，恢复后重复取消只产生一次审计。
 
-[验收步骤及限制](../04-delivery-and-ethics/D-验收.md) · [API 契约](../02-architecture/api-contracts.md)
+[验收步骤及限制](../../04-delivery-and-ethics/D-验收.md) · [API 契约](../../02-architecture/api-contracts.md)

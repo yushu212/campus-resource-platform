@@ -3,7 +3,7 @@
 ## 两种 Agent
 
 - **coding agent**：开发工具，可起草代码、测试和文档；本项目当前的大部分初稿由 coding agent 生成。
-- **自然语言业务 Agent**：面向平台使用者、可读懂自然语言并查询/操作预约的可选产品功能。小组尚未决定是否把它纳入课程范围；核心系统不依赖 DSH。
+- **自然语言业务 Agent**：面向平台使用者、可读懂自然语言并查询/操作预约的可选产品功能。仓库已包含确认网关和可选插件。核心业务可直接通过网页操作。
 
 ## 组员如何审查 AI 产出
 
@@ -19,10 +19,10 @@
 - `uv run ruff format --check backend`：格式检查。
 - `uv run pytest -q`：FastAPI 测试客户端验证业务行为。
 - Alembic 在新的空 SQLite 数据库升级到 head。
-- GitHub Actions 模板会再以 Compose 启动新 PostgreSQL 实例，执行登录、查座位、幂等预约和冲突验证。
+- GitHub Actions 运行浏览器与插件契约测试、变异检测、迁移检查，再启动 PostgreSQL、Mailpit 和应用容器执行联调。
 - 生产 workflow 仅手动触发、仅使用已审查标签，并要求 GitHub `production` Environment 审批与 self-hosted runner。
 
-公开 GitHub 仓库已创建。GitHub Actions 已通过代码检查、13 条测试、空库迁移、Compose 测试环境和冒烟流程。生产环境未部署，所有人的人工验收仍待完成。
+[集成版本 bba28eb 的 CI 记录](https://github.com/yushu212/campus-resource-platform/actions/runs/51516729345) 包含 SQLite 80 项通过、PostgreSQL 容器 74 项通过和 6 项跳过，以及迁移、插件和运行环境验证。浏览器和插件用例另有独立运行环境。生产发布和人工验收分别记录。
 
 ## 当前风险与应对
 
@@ -33,7 +33,7 @@
 | AI 生成权限错误 | 服务端 RBAC；当前行为测试覆盖越权场景 | 组员对每个 API 做人工权限审查 |
 | 未签到造成不公平 | 仅新增单次违约记录，不自动累加惩罚 | 申诉、免责和记录保留期需要明确 |
 | 通知重复或失败 | 通知使用唯一键；SMTP 失败限次重试且不记录密码 | 真实邮件环境尚未配置/测试 |
-| 可选 Agent 误操作 | 预览后确认，执行时重新验证权限与业务条件 | 是否做自然语言层、DSH 插件安装、澄清评估均待投票 |
+| 可选 Agent 误操作 | 预览后确认，执行时重新验证权限与业务条件 | 真实 DSH 环境的安装和对话验收仍需单独记录 |
 | 数据隐私 | 演示账号和记录均为虚构数据；屏幕令牌限制在单一房间 | 确认访问日志、邮箱和预约记录的保留期及删除方式 |
 
 更详细的伦理风险见 `docs/04-delivery-and-ethics/ethics.md`；任务书逐条状态见 `docs/01-requirements/requirements.md`。

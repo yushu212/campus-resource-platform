@@ -1,0 +1,61 @@
+# 难点 6（成员 6 / 代号 F）：约束自然语言业务 Agent 防幻觉瞎猜与两阶段人类确认护栏【完整实录】
+
+> 保留自 [PR #4](https://github.com/yushu212/campus-resource-platform/pull/4) 的分支记录。文中的版本号与测试数量以当时为准。[返回集成复盘](../ai-steering-and-pitfalls.md)
+
+### 1. 问题背景与附加项两条硬死线
+
+课程任务书第五节对自然语言业务 Agent 划定了两条不可逾越的底线：
+1. **只能调用系统公开 API**，严禁直接读写数据库或绕过权限重写业务逻辑；
+2. **用户意图不明确时必须主动追问**，写操作必须在用户明确同意后才能落地。
+
+### 2. 人工审查 AI 首版产出时发现的 7 个真实质量隐患
+
+在审查主干 `main` 上由 Coding Agent 起草的初版代码（`backend/campus_app/domain.py`、`backend/campus_app/routers/agent.py`、`optional-agent/dsh-campus-resource/index.js`、`.github/workflows/ci.yml`）时，我逐行核对并拦截了以下 **7 处真实隐患**：
+
+| 编号 | 所在文件（审查前） | AI 首版具体隐患 | 潜在后果 |
+| --- | --- | --- | --- |
+| P6-1 | `optional-agent/dsh-campus-resource/index.js` | **缺少 `campus_list_rooms` 空间目录工具**（只有查座位与查本人单据） | 学生说「帮我约间教室」时，大模型拿不到真实 `room_id`，极易凭空幻觉出不存在的房间号或硬套 `C201` |
+| P6-2 | `optional-agent/dsh-campus-resource/index.js` | **缺少 Schema 级必填项与格式前置拦截**，仅靠一句泛泛的 description 提醒模型 | 模型遇到模糊请求（「明天下午约个座」）时仍可能补齐默认 `14:00` 或传非整点 `14:30` 直接请求后端 |
+| P6-3 | `optional-agent/dsh-campus-resource/index.js` | `campus_confirm_write` 在 `confirmed !== true` 时仅在本地返回 `{ status: 'not_confirmed' }`，**未通知后端取消待确认单** | 用户拒绝后，`pending_agent_actions` 表中该单仍保持 `pending` 直到超时，且审计日志缺失 `agent_action.cancelled` 记录 |
+| P6-4 | `backend/campus_app/domain.py`（原第 758 行） | `preview_agent_action` 把 `cancel_reservation` 放进兜底 `else:` 分支，且 3 类取消预览**未提前校验 `cancel_own` RBAC 权限** | 新增动作类型极易误路由进取消分支；无取消权限的角色直到确认阶段才被拦截，前置体验和防护不对称 |
+| P6-5 | `backend/campus_app/domain.py`（原第 739–747 行） | `report_fault` 预览分支**漏检 `seat.active` 与 `room.active`**（而实际执行 `create_work_order` 会检查） | 对已停用的座位/房间能成功生成预览摘要单，直到用户点击确认后才报错 404，误导用户 |
+| P6-6 | `backend/campus_app/routers/agent.py` | 缺少 `GET /api/v1/agent/actions` 待确认列表和 `GET /api/v1/agent/capabilities` 能力接口；过期预览确认报错 409 时未把数据库状态更新为 `expired` | 无法在 Web 端提供统一待确认摘要面板；已过期记录长期滞留为 `pending` 且缺少 `agent_action.expired` 审计 |
+| P6-7 | `.github/workflows/ci.yml` | CI 仅跑 `node --check` 和 `npm pack --dry-run`，**从未验证工具契约与真实 HTTP 两阶段链路** | 即使接口路径改坏、工具少传参数或取消逻辑失效，CI 依然绿灯（典型的静态检查冒充功能验收隐患） |
+
+### 3. 候选方案评估：为什么拒绝 AI 偏爱的“省事方案”
+
+在设计改进方案前，我对比评估了三组架构候选方案并明确否决了 AI 默认倾向的捷径：
+
+| 决策点 | AI 默认倾向方案（已否决） | 人工选定方案（已落地） | 选型与伦理依据 |
+| --- | --- | --- | --- |
+| **Agent 与平台集成方式** | 在 FastAPI 进程内直接 `import campus_app.domain` 封装 LLM Tool，甚至复用管理员 DB Session | **物理进程隔离**：独立 Node.js ESM 包 `optional-agent/dsh-campus-resource/`，仅凭 `CAMPUS_API_BASE_URL` + 普通学生 `CAMPUS_API_TOKEN` 调公开 `/api/v1/*` | 从进程边界彻底杜绝绕过 RBAC/API 查库；移除该目录不影响核心系统运行；令牌可随时撤销 |
+| **防幻觉与防误写机制** | 只在 System Prompt 里写“信息不全请追问、写前先问用户” | **三层硬护栏**：① Tool Schema 必填项与 `tools.js` 前置格式校验（缺参直接返回 `needs_clarification: true`）；② 后端 `agent_gateway` 422 结构化缺参澄清；③ 强拆 `preview`（5 分钟 TTL，不改业务表）→ 人类确认（对话或 Web 确认台）→ `confirm`（行锁 + RBAC 重验） | Prompt 约束是概率性的，容易被模型忽视；只有把状态机与权限校验沉入工具层和服务端，才能保证「无确认绝对不落库」 |
+| **Web 端联调与人工核对** | 只在命令行打印 JSON 让用户盲答“同意” | 新增 `demo/js/agent-assistant.js`「智能助手确认台」抽屉：展示结构化摘要与参数详情、支持一键「确认执行 / 拒绝并取消」，并内置模糊意图防瞎猜检验与 Preview 联调 | 提升关键写操作的可见性与可撤回性，让师生在图形界面清晰核对座位、教室与时段后再担责确认 |
+
+### 4. 人工纠偏后的落地改动清单
+
+1. **物理拆出 `backend/campus_app/modules/agent_gateway/`**（`schemas.py`、`service.py`、`router.py`），并将 `routers/agent.py` 收敛为兼容导出层，提前对齐仓库目标目录树且零冲突。
+2. **修复上述 P6-4 / P6-5 / P6-6 全部后端隐患**：新增 `GET /api/v1/agent/capabilities`、`GET /api/v1/agent/actions`、`POST /api/v1/agent/actions/{id}/cancel`；补齐 6 类写操作必填项前置 422 澄清提示、取消类预览 RBAC 检查、`report_fault` 停用资源检查，以及过期预览自动落态 `expired` + 审计留痕。
+3. **升级 `optional-agent/dsh-campus-resource/`**：拆分零依赖 `tools.js` 补齐 `campus_list_rooms`、`campus_get_capabilities`、`campus_my_notifications`、`campus_list_pending_actions` 共 **10 个公开 API 工具**；在 `validateSeatSearchArgs` / `validatePreviewPayload` 落地防瞎猜拦截；修正 `campus_confirm_write(confirmed=false)` 同步调后端取消；新增 `contract.test.mjs`、`smoke-check.mjs` 与 `install-dsh-plugin.sh`。
+4. **交付 Web 端 `demo/js/agent-assistant.js`**：无侵入接入 `demo/index.html`（零修改 `demo/app.js`），提供实时待确认摘要卡片、人工确认/拒绝按钮、模糊请求拦截演示与两阶段 Preview 联调台。
+5. **接入 `.github/workflows/ci.yml`**：新增 DSH 工具契约单测、`install-dsh-plugin.sh --dry-run` 以及在 Compose 启动真实 PostgreSQL 环境后的端到端 HTTP 冒烟验证 `node optional-agent/dsh-campus-resource/smoke-check.mjs`。
+
+### 5. 实测验证与变异测试证据（真实执行记录）
+
+> 下述验证结果均基于本分支本地与 GitHub Actions 实测输出；具体变异实验细节同步归档于 [mutation-testing-report.md](../mutation-testing-report.md)。
+
+- **Python 静态检查与行为测试**：`ruff check backend`、`ruff format --check backend`、`pytest -q`（含 `backend/tests/test_agent_gateway_contracts.py`）与空库 Alembic 迁移均通过。
+- **DSH 插件契约与实网 HTTP 冒烟**：`node --test optional-agent/dsh-campus-resource/contract.test.mjs`（5/5 通过）、`npm pack --dry-run`（7 个受控文件打包通过），以及针对本机与 CI Docker PostgreSQL 真实运行的 FastAPI 服务执行 `smoke-check.mjs` 全流程通过（涵盖发学生令牌 → 查空间目录 → 缺参拦截 → 预览不写库 → 拒绝取消 → 再次预览确认落库 → 两阶段取消清理 → 撤销令牌返回 401）。
+- **防空壳假测试（变异验证）**：在 `agent_gateway/service.py` 故意引入 3 类关键逻辑破坏（`MUT-F1` 移除缺参澄清校验 → 7 组参数化用例立刻转红；`MUT-F2` 绕过 5 分钟过期拦截 → `test_agent_expired_preview_cannot_be_confirmed_and_is_marked_expired` 转红；`MUT-F3` 移除停用座位预览拦截 → `test_agent_preview_blocks_inactive_targets_and_department_rooms` 转红），恢复实现后全量测试（含真实 Chrome 浏览器端到端测试）全绿。
+- **诚实边界说明**：以上证明了后端网关、Web 确认台、DSH 插件契约与真实 HTTP 调用闭环全部有效；真实课程 DSH 客户端挂载白名单模型（如 `DeepSeek-V4.1-Flash-1017`）的多轮自然语言对话录屏/日志将在真实 DSH 课程演示环境执行后补充留存。
+
+#### 成员 F 实测命令与结果摘要
+
+| 检查项 | 执行命令 / 范围 | 实际结果 |
+| --- | --- | --- |
+| Python 静态检查与格式化 | `ruff check backend`、`ruff format --check backend` | `All checks passed!`，格式全部合规 |
+| 后端与浏览器全量行为测试 | `RUN_BROWSER_TESTS=1 pytest -q`（真实空库 Alembic 迁移 + Chrome） | 全量通过（含 `test_agent_gateway_contracts.py` 15 条及 Web 确认抽屉浏览器闭环） |
+| 空库数据库迁移重放 | `alembic -c backend/alembic.ini upgrade head` | 从空 SQLite 升级至 `6cb13fe2a19d (head)` |
+| DSH 插件契约单测与打包清单 | `node --test contract.test.mjs`、`npm pack --dry-run` | **5/5 通过**；`campus-resource-dsh-plugin@0.2.0` 打包 7 个受控文件（11.8 kB） |
+| DSH 插件真实 HTTP 端到端冒烟 | 本地与 CI 启动真实 FastAPI+PG17 运行 `node smoke-check.mjs` | 通过：`preview/reject/confirm/cancel verified`，撤令牌后返回 `HTTP 401` |
+| 变异测试（防空壳假测试） | 注入 `MUT-F1` / `MUT-F2` / `MUT-F3` 分别运行契约套件 | 3/3 变异均精准击杀转红，恢复后全绿 |
