@@ -2,21 +2,20 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.orm import joinedload
 
-from campus_app.dependencies import CurrentUser, DbSession
+from campus_app.dependencies import CurrentUser, DbSession, request_credential
 from campus_app.domain import (
     cancel_work_order,
     create_work_order,
     notify,
-    release_work_order_holds,
-    start_work_order,
     write_audit,
 )
 from campus_app.models import User, WorkOrder
 from campus_app.rbac import has_permission
+from campus_app.resource_client import change_repair_hold
 from campus_app.schemas import AssignWorkOrderInput, WorkOrderInput, WorkOrderRatingInput
 from campus_app.views import work_order_view
 
@@ -114,13 +113,10 @@ def assign_work_order(
 
 
 @router.post("/work-orders/{work_order_id}/start")
-def start_repair(work_order_id: str, db: DbSession, user: CurrentUser) -> dict:
-    """Start repair and place the target room/seat out of service."""
-    if not has_permission(db, user, "work_order:repair"):
-        raise HTTPException(403, "只有维修人员可以开始维修")
-    row = _load_work_order(db, work_order_id)
-    result = start_work_order(db, user, row)
-    return _commit_work_order(db, result)
+def start_repair(work_order_id: str, request: Request, db: DbSession, user: CurrentUser) -> dict:
+    # The remote service authenticates again and owns the entire write.
+    db.rollback()
+    return change_repair_hold(work_order_id, "PUT", request_credential(request))
 
 
 @router.post("/work-orders/{work_order_id}/resolve")
@@ -148,28 +144,10 @@ def resolve_repair(work_order_id: str, db: DbSession, user: CurrentUser) -> dict
 
 
 @router.post("/work-orders/{work_order_id}/accept")
-def accept_repair(work_order_id: str, db: DbSession, user: CurrentUser) -> dict:
-    """Accept the repair and restore the affected resource to service."""
-    row = _load_work_order(db, work_order_id)
-    if not has_permission(db, user, "work_order:manage_all") and (
-        row.reporter_id != user.id or not has_permission(db, user, "work_order:accept_own")
-    ):
-        raise HTTPException(403, "只有报修人或管理员可以验收")
-    if row.status != "resolved":
-        raise HTTPException(409, "工单尚未提交维修完成")
-    row.status = "accepted"
-    release_work_order_holds(db, row.id)
-    write_audit(db, user.id, "work_order.accepted", "work_order", row.id)
-    notify(
-        db,
-        row.assignee_id or row.reporter_id,
-        "work_order",
-        "维修工单已验收",
-        f"工单 {row.id} 已验收，受影响资源已恢复。",
-        row.id,
-        f"work-order:{row.id}:accepted",
-    )
-    return _commit_work_order(db, row)
+def accept_repair(work_order_id: str, request: Request, db: DbSession, user: CurrentUser) -> dict:
+    # The remote service authenticates again and owns the entire write.
+    db.rollback()
+    return change_repair_hold(work_order_id, "DELETE", request_credential(request))
 
 
 @router.post("/work-orders/{work_order_id}/rating")

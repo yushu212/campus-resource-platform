@@ -156,3 +156,8 @@ input:focus, select:focus, textarea:focus { border-color: #8ea995; box-shadow: 0
   .metric-grid { grid-template-columns: repeat(2, 1fr); }
   .inline-form { align-items: stretch; flex-direction: column; }
 }
+
+.seat-item { display: grid; gap: 4px; min-width: 0; }
+.seat-item .small-button { justify-self: end; }
+.repair-filters:not([hidden]) { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.repair-filters select { width: auto; }

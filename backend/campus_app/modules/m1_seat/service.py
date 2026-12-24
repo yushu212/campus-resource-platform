@@ -369,7 +369,10 @@ def cancel_reservation(db: Session, user: User, reservation_id: str) -> Reservat
         raise HTTPException(404, "没有找到本人预约")
     if row.user_id == user.id and not has_permission(db, user, "reservation:cancel_own"):
         raise HTTPException(403, "当前账号没有取消预约的权限")
-    if expire_no_show(db, row, current_m1_time()):
+    current = current_m1_time()
+    if shared_domain.protect_if_held(db, row, current):
+        return row
+    if expire_no_show(db, row, current):
         db.commit()
         raise HTTPException(409, "签到期限已过，预约已释放并记录违约")
     if row.status != "confirmed":
@@ -402,6 +405,9 @@ def check_in_with_code(
         raise HTTPException(403, "签到码不正确，请核对预约房间屏幕上的今日编码")
     if now < row.start_at:
         raise HTTPException(409, f"预约开始时间为 {row.start_at:%H:%M}，请到时再签到")
+    if shared_domain.protect_if_held(db, row, now):
+        db.commit()
+        raise HTTPException(409, "维修中，预约已免责取消，请换座")
     if expire_no_show(db, row, now):
         db.commit()
         raise HTTPException(409, "签到时间已过，预约已按违约规则释放")
@@ -442,6 +448,9 @@ def check_in_via_room_qr(
             raise HTTPException(409, "预约当前状态不能签到")
         if now < row.start_at:
             raise HTTPException(409, f"预约开始时间为 {row.start_at:%H:%M}，请到时再扫码签到")
+        if shared_domain.protect_if_held(db, row, now):
+            db.commit()
+            raise HTTPException(409, "维修中，预约已免责取消，请换座")
         if expire_no_show(db, row, now):
             db.commit()
             raise HTTPException(409, "签到时间已过，预约已按违约规则释放")
@@ -510,8 +519,12 @@ def check_in_via_room_qr(
         raise HTTPException(404, f"没有找到您今日在 {room.name} 的待签到预约")
 
     expired_any = False
+    exempted_any = False
     upcoming: Reservation | None = None
     for row in candidates:
+        if shared_domain.protect_if_held(db, row, now):
+            exempted_any = True
+            continue
         if expire_no_show(db, row, now):
             expired_any = True
             continue
@@ -530,9 +543,11 @@ def check_in_via_room_qr(
         if upcoming is None:
             upcoming = row
 
-    if expired_any:
+    if exempted_any or expired_any:
         db.commit()
         if upcoming is None:
+            if exempted_any:
+                raise HTTPException(409, "维修中，预约已免责取消，请换座")
             raise HTTPException(409, "签到时间已过，预约已按违约规则释放")
 
     assert upcoming is not None

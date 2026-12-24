@@ -1,3 +1,5 @@
+import './js/m1-seat.js';
+import { filterOrders, deadline, updateTimers } from './js/m3-repair.js';
 (() => {
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -6,7 +8,7 @@
     repair: '维修人员', admin: '管理员',
   };
   const stateNames = {
-    confirmed: '待签到', checked_in: '已签到', cancelled: '已取消', expired: '已过期',
+    cancelled_by_maintenance:'维修免责取消', confirmed: '待签到', checked_in: '已签到', cancelled: '已取消', expired: '已过期',
     pending: '审批中', approved: '已通过', rejected: '已驳回', accepted: '已验收',
     submitted: '待派单', assigned: '已派单', in_repair: '维修中', resolved: '待验收',
   };
@@ -241,10 +243,11 @@
         ? `${source.module} · ${source.source_id} · ${source.reason}`
         : defaultLabel;
       const tagText = tags.length ? ` · ${tags.map(escapeHtml).join(' / ')}` : '';
-      return `<button class="seat-card ${seat.available ? 'available' : 'occupied'}" type="button" data-seat="${escapeHtml(seat.id)}" ${seat.available ? '' : 'disabled'}>
+      return `<div class="seat-item"><button class="seat-card ${seat.available ? 'available' : 'occupied'}" type="button" data-seat="${escapeHtml(seat.id)}" ${seat.available ? '' : 'disabled'}>
         <span><span class="seat-name">${escapeHtml(seat.label)}</span><span class="seat-detail">${escapeHtml(seat.room_name)} · ${escapeHtml(seat.area)}${tagText}</span></span>
         <span class="seat-state ${seat.available ? '' : 'blocked'}">${seat.available ? '可预约' : (source?.module === 'D' ? '未开放' : '已占用')}<br><span>${escapeHtml(detail)}</span></span>
-      </button>`;
+      </button>
+      ${hasPermission('work_order:create') ? button('报修', 'report-seat', seat.id) : ''}</div>`;
     }).join('');
   }
 
@@ -321,7 +324,8 @@
   async function refreshWorkOrders(container = '#work-order-list') {
     if (!currentUser) return;
     try {
-      const rows = await api('/api/v1/work-orders');
+      const orders = await api('/api/v1/work-orders');
+      const rows = filterOrders($(container), orders, stateNames);
       $(container).innerHTML = rows.length ? rows.map((row) => {
         let actions = '';
         const isOwner = row.reporter_id === currentUser.id;
@@ -351,11 +355,12 @@
         return recordCard({
           title: `${row.target_label} · ${row.title}`,
           meta: `${escapeHtml(row.id)} · 报修人 ${escapeHtml(row.reporter_name)} · ${escapeHtml(row.description)}`,
-          middle: `等级 ${escapeHtml(row.severity)} · 维修人 ${escapeHtml(row.assignee_name || '待分配')} · 时限 ${escapeHtml(row.due_at)}`,
+          middle: `故障等级 ${deadline(row)} · 维修人 ${escapeHtml(row.assignee_name || '待分配')} · 时限 ${escapeHtml(row.due_at)}`,
           status: row.status,
           actions,
         });
-      }).join('') : emptyState('还没有报修工单。');
+      }).join('') : emptyState('没有符合条件的工单。');
+      updateTimers();
     } catch (error) { $(container).innerHTML = emptyState(error.message); }
   }
 
@@ -363,9 +368,10 @@
     const canApprove = hasPermission('classroom:approve');
     const canRepair = hasPermission('work_order:read_all') || hasPermission('work_order:assign')
       || hasPermission('work_order:repair');
-    $('#approval-list').closest('.subsection-heading').hidden = !canApprove;
+    $('#approval-list').previousElementSibling.hidden = !canApprove;
     $('#approval-list').hidden = !canApprove;
-    $('#repair-desk-list').closest('.subsection-heading').hidden = !canRepair;
+    $('#repair-desk-list').previousElementSibling.hidden = !canRepair;
+    $('#repair-desk-list').parentElement.querySelector('.repair-filters')?.toggleAttribute('hidden', !canRepair);
     $('#repair-desk-list').hidden = !canRepair;
     if (canApprove) await refreshApplications('#approval-list', true);
     if (canRepair) await refreshWorkOrders('#repair-desk-list');
@@ -506,6 +512,7 @@
   async function activateSession(user) {
     repeatSeatId = null;
     currentUser = user;
+    $$('.repair-filters').forEach((node) => node.remove());
     $('#login-view').hidden = true;
     $('#app-view').hidden = false;
     $('#header-user').hidden = false;
@@ -626,7 +633,13 @@
       await Promise.all([refreshWorkOrders(), refreshNotifications()]);
     } catch (error) { showMessage(error.message); }
   });
-  $('#refresh-work-orders').addEventListener('click', refreshWorkOrders);
+  $('#refresh-work-orders').addEventListener('click', () => refreshWorkOrders());
+  for (const selector of ['#work-order-list', '#repair-desk-list']) {
+    $(selector).parentElement.addEventListener('change', (event) => {
+      if (event.target.closest('.repair-filters')) refreshWorkOrders(selector);
+    });
+  }
+  setInterval(updateTimers, 15000);
 
   $('#refresh-operations').addEventListener('click', refreshOperations);
   $('#refresh-admin').addEventListener('click', refreshAdmin);
@@ -759,7 +772,12 @@
     if (!target) return;
     const { action, id } = target.dataset;
     try {
-      if (action === 'cancel-reservation') {
+      if (action === 'report-seat') {
+        $('#fault-target').value = 'seat:' + id;
+        if (!$('#fault-target').value) return showMessage('座位目录已更新，请刷新页面。');
+        setPage('repairs');
+        $('#fault-title').focus();
+      } else if (action === 'cancel-reservation') {
         await api(`/api/v1/reservations/${encodeURIComponent(id)}/cancel`, { method: 'POST' });
         await Promise.all([refreshReservations(), refreshSeatSearch()]);
         showMessage('预约已取消。');
@@ -810,14 +828,14 @@
         await Promise.all([refreshOperations(), refreshApplications(), refreshNotifications(), refreshSeatSearch()]);
       } else if (action === 'assign-self') {
         await api(`/api/v1/work-orders/${encodeURIComponent(id)}/assign`, jsonOptions('POST', { assignee_id: currentUser.id }));
-        await refreshOperations();
+        await Promise.all([refreshOperations(), refreshWorkOrders()]);
         showMessage('已认领工单。');
       } else if (action === 'assign-worker') {
         const workers = await api('/api/v1/repairers');
         const selection = window.prompt(`输入维修人员账号编号：\n${workers.map((person) => `${person.id} · ${person.display_name}`).join('\n')}`);
         if (!selection) return;
         await api(`/api/v1/work-orders/${encodeURIComponent(id)}/assign`, jsonOptions('POST', { assignee_id: Number(selection) }));
-        await refreshOperations();
+        await Promise.all([refreshOperations(), refreshWorkOrders()]);
         showMessage('工单已派发。');
       } else if (action === 'start-repair') {
         await api(`/api/v1/work-orders/${encodeURIComponent(id)}/start`, { method: 'POST' });
