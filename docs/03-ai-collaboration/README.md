@@ -1,17 +1,14 @@
-# 03 · 人机协作、模块 Spec 与 AI 纠偏实录（成员 F 统稿）
+# AI 协作与验证记录
 
-本目录对应课程实践项目计划书的 `docs/03-ai-collaboration/` 归档分区，集中沉淀「需求先出 Spec 再让 AI 实现」「六大技术难点与人工纠偏 AI 方向实录」以及「防 AI 空壳假测试的变异验证报告」。
+[全组六个技术难点](ai-steering-and-pitfalls.md) · [变异测试报告](mutation-testing-report.md) · [开发记录](ai-worklog.md) · [交付约定](ai-and-delivery.md)
 
-## 目录索引
+| 模块 | 规格与实现 | 验证重点 |
+|---|---|---|
+| A 座位与签到 | [M1 规格](specs/m1-seat-module-spec.md) · [并发纠偏](m1-ai-steering-and-pitfalls.md) | 同座互斥、同人互斥、房间码和扫码 |
+| B 教室申请 | [审批流程](../01-requirements/requirements-detailed.md) | 两级审批与整室占用 |
+| C 维修 | [维修保护记录](ai-steering-and-pitfalls.md) | 维修导致的取消不记违约 |
+| D 公共层 | [架构纠偏](D-架构纠偏.md) · [验收](../04-delivery-and-ethics/D-验收.md) | 模块依赖、权限、资源服务断网与重试 |
+| E 交付 | [验证脚本](../../scripts/README.md) · [部署](../04-delivery-and-ethics/deployment.md) | 旧数据升级、邮件去重、变异测试 |
+| F 智能助手 | [Agent 规格](specs/agent-module-spec.md) · [插件](../../optional-agent/dsh-campus-resource/) | 缺参澄清、预览、拒绝、确认时复核权限 |
 
-| 文档 | 内容定位 | 维护状态 |
-| --- | --- | --- |
-| [agent-module-spec.md](agent-module-spec.md) | 成员 F（智能代理组）`agent_gateway` + DSH 插件 + Web 确认台完整规格与验收标准 | 已定稿并对照代码验收 |
-| [ai-steering-and-pitfalls.md](ai-steering-and-pitfalls.md) | ★《六大难点与我们如何纠偏 AI 方向实录》全组统稿 | 难点 6 已含实测证据；难点 1–5 框架已齐备，待成员 A–E 补填实测与 PR 签收 |
-| [mutation-testing-report.md](mutation-testing-report.md) | 变异测试（故意破坏业务实现验证测试必红）全组汇总报告 | 成员 F 3 组变异实验已实跑留痕；成员 A–E 留白待补充 |
-
-## 统稿与诚实记录规则（遵循 `AGENTS.md`）
-
-1. **禁止伪造他人贡献**：统稿人（成员 F）负责统一结构、口径与模板，但**绝不代填**其他组员（A–E）的真实姓名、个人审查结论、未实际执行过的命令结果或个人伦理反思。
-2. **区分验证层级**：每项交付必须明确区分「源码已写好」「本地/CI 自动化契约测试已通过」「常驻测试环境已部署」「真实 DSH 模型交互会话已实测」，不得混为一谈。
-3. **保留失败与纠偏证据**：AI 首版代码存在的真实缺陷、被拒绝的候选方案以及变异测试打红的真实输出必须如实记录，作为期末答辩与个人课程论文的一手材料。
+自动化检查只记录可复现的结果。个人签收、伦理反思、真实 DSH 会话和环境发布另行记录。
