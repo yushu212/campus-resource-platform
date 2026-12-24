@@ -19,5 +19,7 @@ compose=(docker compose -f compose.yaml -f compose.prod.yaml)
   -c "DROP DATABASE IF EXISTS campus WITH (FORCE);" \
   -c "CREATE DATABASE campus OWNER campus;"
 gzip -dc "$backup_file" | "${compose[@]}" exec -T db psql -U campus -d campus -v ON_ERROR_STOP=1
-"${compose[@]}" up --detach resource api worker
+if [[ "${CAMPUS_RESTORE_ONLY:-}" != "true" ]]; then
+  "${compose[@]}" up --detach resource api worker
+fi
 echo "Database restore completed. Verify API health and business data before reopening traffic."

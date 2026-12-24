@@ -27,8 +27,8 @@ jobs:
 
       - name: Check Python style
         run: |
-          uv run ruff check backend
-          uv run ruff format --check backend
+          uv run ruff check backend scripts
+          uv run ruff format --check backend scripts
 
       - name: Test business behavior and browser flows on SQLite
         env:
@@ -37,20 +37,28 @@ jobs:
           uv run playwright install --with-deps chromium
           uv run pytest -q
 
-      - name: Check the optional DSH bundle source
+      - name: Check optional DSH bundle, contracts, and install script
         run: |
           node --check optional-agent/dsh-campus-resource/index.js
+          node --check optional-agent/dsh-campus-resource/tools.js
+          node --check optional-agent/dsh-campus-resource/smoke-check.mjs
+          node --test optional-agent/dsh-campus-resource/contract.test.mjs
           npm pack --dry-run ./optional-agent/dsh-campus-resource
+          bash optional-agent/dsh-campus-resource/install-dsh-plugin.sh --dry-run
 
-      - name: Replay migrations from an empty database
-        run: uv run alembic -c backend/alembic.ini upgrade head
-        env:
-          DATABASE_URL: sqlite:////tmp/campus-migration-empty.db
+      - name: Replay migrations and verify data-preserving upgrade
+        run: uv run python scripts/check_migrations.py
+
+      - name: Verify tests kill injected business-logic mutations
+        run: uv run python scripts/mutation_check.py
 
       - name: Build and start a fresh PostgreSQL test environment
         run: |
-          docker compose --project-name campus-ci down --volumes --remove-orphans || true
-          docker compose --project-name campus-ci up --detach --build
+          docker compose -f compose.yaml -f compose.staging.yaml config --quiet
+          APP_SECRET=ci-config-only POSTGRES_PASSWORD=ci-config-only \
+            docker compose -f compose.yaml -f compose.prod.yaml config --quiet
+          docker compose --project-name campus-ci down --volumes --remove-orphans
+          docker compose --project-name campus-ci up --detach --build --wait
 
       - name: Test business behavior on PostgreSQL
         run: |
@@ -59,6 +67,12 @@ jobs:
 
       - name: Exercise the running test environment
         run: python3 scripts/smoke_check.py
+        env:
+          SMOKE_BASE_URL: http://127.0.0.1:8000
+          MAILPIT_URL: http://127.0.0.1:8025
+
+      - name: Exercise optional DSH plugin contract against running test environment
+        run: node optional-agent/dsh-campus-resource/smoke-check.mjs
 
       - name: Show service logs after failure
         if: failure()
@@ -68,29 +82,8 @@ jobs:
         if: always()
         run: docker compose --project-name campus-ci down --volumes --remove-orphans
 
-
   deploy-group-test:
     needs: quality-and-test-environment
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ENABLE_GROUP_TEST_DEPLOY == 'true'
-    runs-on: [self-hosted, campus-staging]
-    environment: staging
-    concurrency:
-      group: campus-staging-deploy
-      cancel-in-progress: false
-    env:
-      COMPOSE_PROJECT_NAME: campus-staging
-      APP_PORT: ${{ vars.APP_PORT || '8100' }}
-      APP_SECRET: ${{ secrets.APP_SECRET }}
-      POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
-      APP_REVISION: ${{ github.sha }}
-      SEED_DEMO_DATA: "true"
-    steps:
-      - uses: actions/checkout@v7.0.1
-        with:
-          persist-credentials: false
-      - name: Deploy the tested commit and check the running revision
-        shell: bash
-        run: |
-          test -n "$APP_SECRET" && test -n "$POSTGRES_PASSWORD" || exit 1
-          docker compose up --build --detach --wait
-          docker compose exec -T api python -c 'import json, os, urllib.request; assert json.load(urllib.request.urlopen("http://127.0.0.1:8000/health"))["revision"] == os.environ["APP_REVISION"]'
+    uses: ./.github/workflows/deploy-staging.yml
+    secrets: inherit

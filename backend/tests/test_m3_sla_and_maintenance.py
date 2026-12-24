@@ -114,6 +114,12 @@ def test_protection_and_retry(system, whole_room):
     login(client, "student")
     statuses = {r["id"]: r["status"] for r in client.get("/api/v1/reservations").json()}
     assert statuses["near"] == "cancelled_by_maintenance"
+    filtered = client.get("/api/v1/reservations", params={"status": statuses["near"]})
+    assert filtered.status_code == 200
+    expected = {"near", "using", "later"}
+    if whole_room:
+        expected.add("neighbor")
+    assert {row["id"] for row in filtered.json()} == expected
     for _ in range(2):
         assert client.post(path + "/accept").status_code == 200
     assert client.post(path + "/rating", json={"rating": 5}).status_code == 200

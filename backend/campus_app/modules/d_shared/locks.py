@@ -12,8 +12,18 @@ def lock_seat(db: Session, seat_id: str) -> tuple[Room | None, Seat | None]:
     parent = db.scalar(select(Seat.room_id).where(Seat.id == seat_id))
     if parent is None:
         return None, None
-    room = db.get(Room, parent, with_for_update=True, populate_existing=True)
-    seat = db.get(Seat, seat_id, with_for_update=True, populate_existing=True)
+    room = db.scalar(
+        select(Room)
+        .where(Room.id == parent)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    seat = db.scalar(
+        select(Seat)
+        .where(Seat.id == seat_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
     if seat is None or seat.room_id != parent:
         raise HTTPException(409, "座位目录已变化，请刷新重试")
     return room, seat

@@ -51,7 +51,10 @@ router = APIRouter(prefix="/api/v1", tags=["D · 公共服务"])
 @router.get("/public-settings")
 def public_settings(db: DbSession, _user: CurrentUser) -> dict:
     """Return harmless settings needed to render client-side limits."""
-    return {"max_booking_hours": setting_int(db, "max_booking_hours")}
+    return {
+        "max_booking_hours": setting_int(db, "max_booking_hours"),
+        "max_advance_days": setting_int(db, "max_advance_days"),
+    }
 
 
 @router.get("/roles")
@@ -232,9 +235,17 @@ def create_room_screen_token(room_id: str, db: DbSession, user: CurrentUser) -> 
 
 @router.get("/rooms/{room_id}/screen-code")
 def room_screen_code(
-    room_id: str, db: DbSession, credential: ScreenCredential, response: Response
+    room_id: str,
+    db: DbSession,
+    credential: ScreenCredential,
+    response: Response,
+    origin: str | None = Query(default=None, max_length=200),
 ) -> dict:
-    """Return today's HMAC-backed room code to the matching screen only."""
+    """Return today's HMAC-backed room code and dynamic QR SVG to the matching screen only."""
+    from urllib.parse import quote, urlsplit
+
+    from campus_app.contracts.screen import MAX_QR_UTF8_BYTES, render_qr_svg
+
     if credential.resource_id != room_id:
         raise HTTPException(403, "屏幕令牌不属于该空间")
     room = db.get(Room, room_id)
@@ -243,11 +254,24 @@ def room_screen_code(
     response.headers["Cache-Control"] = "no-store"
     now = now_local()
     tomorrow = now.date() + timedelta(days=1)
+    code = daily_room_code(room.id, now.date())
+    checkin_path = f"/?checkin_room={quote(room.id, safe='')}&code={code}"
+    clean_origin = ""
+    if origin:
+        parsed = urlsplit(origin.strip())
+        if parsed.scheme in ("http", "https") and parsed.netloc and not parsed.path.strip("/"):
+            clean_origin = f"{parsed.scheme}://{parsed.netloc}"
+    qr_target = f"{clean_origin}{checkin_path}" if clean_origin else checkin_path
+    if len(qr_target.encode("utf-8")) > MAX_QR_UTF8_BYTES:
+        qr_target = checkin_path
     return {
         "room_id": room.id,
         "room_name": room.name,
         "date": now.date().isoformat(),
-        "code": daily_room_code(room.id, now.date()),
+        "code": code,
+        "checkin_path": checkin_path,
+        "qr_target": qr_target,
+        "qr_svg": render_qr_svg(qr_target),
         "expires_at": datetime.combine(tomorrow, time.min).isoformat(timespec="minutes"),
     }
 
@@ -333,12 +357,15 @@ def admin_settings(db: DbSession, user: CurrentUser) -> dict:
     """Read system settings that affect booking rules."""
     if not has_permission(db, user, "system:config"):
         raise HTTPException(403, "只有系统管理员可以查看系统参数")
-    return {"max_booking_hours": setting_int(db, "max_booking_hours")}
+    return {
+        "max_booking_hours": setting_int(db, "max_booking_hours"),
+        "max_advance_days": setting_int(db, "max_advance_days"),
+    }
 
 
 @router.put("/admin/settings")
 def update_admin_settings(data: AppSettingsInput, db: DbSession, user: CurrentUser) -> dict:
-    """Set the maximum duration of one seat reservation and record the change."""
+    """Set maximum reservation duration and optional advance booking horizon."""
     if not has_permission(db, user, "system:config"):
         raise HTTPException(403, "只有系统管理员可以修改系统参数")
     row = db.get(AppSetting, "max_booking_hours")
@@ -357,8 +384,27 @@ def update_admin_settings(data: AppSettingsInput, db: DbSession, user: CurrentUs
         "max_booking_hours",
         {"from": previous, "to": data.max_booking_hours},
     )
+    advance_days = setting_int(db, "max_advance_days")
+    if data.max_advance_days is not None:
+        prev_days = advance_days
+        adv_row = db.get(AppSetting, "max_advance_days")
+        if adv_row is None:
+            adv_row = AppSetting(key="max_advance_days", value=data.max_advance_days)
+            db.add(adv_row)
+        else:
+            adv_row.value = data.max_advance_days
+        adv_row.updated_by = user.id
+        advance_days = adv_row.value
+        write_audit(
+            db,
+            user.id,
+            "setting.updated",
+            "setting",
+            "max_advance_days",
+            {"from": prev_days, "to": data.max_advance_days},
+        )
     db.commit()
-    return {"max_booking_hours": row.value}
+    return {"max_booking_hours": row.value, "max_advance_days": advance_days}
 
 
 @router.get("/admin/reservations")
@@ -535,6 +581,7 @@ def create_seat(data: SeatInput, db: DbSession, user: CurrentUser) -> dict:
         "room_id": row.room_id,
         "label": row.label,
         "has_power": row.has_power,
+        "power_type": row.power_type,
         "accessible": row.accessible,
         "active": row.active,
     }
@@ -585,20 +632,46 @@ def admin_audit(
     db: DbSession,
     user: CurrentUser,
     limit: int = Query(default=100, ge=1, le=500),
+    offset: int = Query(default=0, ge=0),
+    actor: str | None = Query(default=None, max_length=64),
+    action: str | None = Query(default=None, max_length=64),
+    entity_type: str | None = Query(default=None, max_length=64),
+    entity_id: str | None = Query(default=None, max_length=64),
+    from_at: datetime | None = Query(default=None),
+    to_at: datetime | None = Query(default=None),
 ) -> list[dict]:
-    """Read recent business audit events; access is administrator-only."""
+    """Read business audit events with multi-dimensional filtering; admin-only."""
     if not has_permission(db, user, "audit:read"):
         raise HTTPException(403, "只有管理员可以查看操作审计")
+    statement = select(AuditEvent).options(joinedload(AuditEvent.actor))
+    if actor:
+        actor_key = actor.strip()
+        if actor_key.lower() in {"system", "系统任务"}:
+            statement = statement.where(AuditEvent.actor_id.is_(None))
+        else:
+            statement = statement.join(User, AuditEvent.actor_id == User.id).where(
+                or_(User.username == actor_key, User.display_name.contains(actor_key))
+            )
+    if action:
+        statement = statement.where(AuditEvent.action.contains(action.strip()))
+    if entity_type:
+        statement = statement.where(AuditEvent.entity_type == entity_type.strip())
+    if entity_id:
+        statement = statement.where(AuditEvent.entity_id == entity_id.strip())
+    if from_at is not None:
+        statement = statement.where(AuditEvent.created_at >= from_at)
+    if to_at is not None:
+        statement = statement.where(AuditEvent.created_at <= to_at)
     rows = db.scalars(
-        select(AuditEvent)
-        .options(joinedload(AuditEvent.actor))
-        .order_by(AuditEvent.created_at.desc())
+        statement.order_by(AuditEvent.created_at.desc(), AuditEvent.id.desc())
+        .offset(offset)
         .limit(limit)
     ).all()
     return [
         {
             "id": row.id,
             "actor": row.actor.display_name if row.actor else "系统任务",
+            "actor_username": row.actor.username if row.actor else "system",
             "action": row.action,
             "entity_type": row.entity_type,
             "entity_id": row.entity_id,

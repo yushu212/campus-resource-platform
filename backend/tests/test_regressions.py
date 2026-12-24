@@ -113,7 +113,8 @@ def test_agent_rechecks_permissions_for_pending_writes(system):
     rid = client.post("/api/v1/reservations", json=booking).json()["id"]
     previews = []
     for kind, payload in [
-        ("reserve_seat", {**booking, "seat_id": "A02"}),
+        # A valid, adjacent slot reaches the permission recheck at confirmation.
+        ("reserve_seat", {**booking, "seat_id": "A02", "start_at": start[:10] + "T11:00"}),
         (
             "submit_room_application",
             {

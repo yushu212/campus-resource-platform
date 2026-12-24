@@ -1,0 +1,23 @@
+services:
+  db:
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-campus-staging-only}
+
+  mailpit:
+    ports: !override
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8125}:8025"
+
+  api:
+    environment: &runtime
+      APP_ENV: staging
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
+      APP_SECRET: ${APP_SECRET:-staging-development-only-change-me}
+      DATABASE_URL: postgresql+psycopg://campus:${POSTGRES_PASSWORD:-campus-staging-only}@db:5432/campus
+    ports: !override
+      - "127.0.0.1:${APP_PORT:-8100}:8000"
+
+  resource:
+    environment: *runtime
+
+  worker:
+    environment: *runtime

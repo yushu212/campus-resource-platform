@@ -31,20 +31,6 @@ class TokenInput(BaseModel):
     label: str = Field(min_length=2, max_length=120)
 
 
-class ReservationInput(BaseModel):
-    """Seat and time range requested by a student."""
-
-    seat_id: str = Field(min_length=1, max_length=40)
-    start_at: datetime
-    duration_hours: int = Field(ge=1, le=24)
-
-
-class CheckInInput(BaseModel):
-    """One-time check-in code shown after reservation."""
-
-    code: str = Field(min_length=4, max_length=24)
-
-
 class ClassroomApplicationInput(BaseModel):
     """Room and time requested for a whole-classroom booking."""
 
@@ -129,7 +115,15 @@ class SeatInput(BaseModel):
     room_id: str = Field(min_length=2, max_length=40)
     label: str = Field(min_length=1, max_length=40)
     has_power: bool = False
+    power_type: str | None = Field(default=None, pattern="^(fixed|track|none)$")
     accessible: bool = False
+
+    @model_validator(mode="after")
+    def sync_power_fields(self) -> SeatInput:
+        if self.power_type is None:
+            self.power_type = "fixed" if self.has_power else "none"
+        self.has_power = self.power_type in ("fixed", "track")
+        return self
 
 
 class ActiveInput(BaseModel):
@@ -175,6 +169,7 @@ class AppSettingsInput(BaseModel):
     """Administrator-adjustable project parameters."""
 
     max_booking_hours: int = Field(ge=1, le=24)
+    max_advance_days: int | None = Field(default=None, ge=1, le=30)
 
 
 class AgentActionPreviewInput(BaseModel):

@@ -7,7 +7,9 @@
     <title>知栖 · 校园资源服务平台</title>
     <link rel="stylesheet" href="/styles.css">
     <link rel="stylesheet" href="/d-admin.css">
+    <script type="module" src="/js/m1-seat.js"></script>
     <script type="module" src="/app.js"></script>
+    <script type="module" src="/js/agent-assistant.js"></script>
   </head>
   <body>
     <header class="topbar">
@@ -58,12 +60,15 @@
 
         <section id="page-seats" class="content-panel" data-page="seats">
           <div class="section-title"><div><p class="eyebrow">M1 · STUDY SPACE</p><h2>自习座位预约</h2></div><span id="booking-duration-hint" class="panel-hint">每次最多 4 小时，整点开始</span></div>
+          <div id="qr-checkin-banner" class="qr-checkin-banner" hidden></div>
           <form id="seat-search-form" class="form-grid search-grid">
             <label>日期<input id="seat-date" type="date" required></label>
             <label>开始时间<input id="seat-time" type="time" value="10:00" step="3600" required></label>
             <label>时长<select id="seat-duration"><option value="1">1 小时</option><option value="2">2 小时</option><option value="3">3 小时</option><option value="4">4 小时</option></select></label>
             <label>区域<select id="seat-area"><option value="">全部区域</option></select></label>
-            <label class="check-label"><input id="seat-power" type="checkbox"> 需要电源</label>
+            <label>电源插座<select id="seat-power-type"><option value="">全部类型</option><option value="any">有电源（全部）</option><option value="fixed">固定插座</option><option value="track">移动导轨插座</option><option value="none">无电源</option></select></label>
+            <label class="check-label"><input id="seat-accessible" type="checkbox"> 无障碍</label>
+            <input id="seat-power" type="checkbox" hidden>
             <button class="primary-button" type="submit">查找座位</button>
           </form>
           <div id="repeat-seat-panel" hidden><strong id="repeat-seat-label"></strong> · 选择日期和时段后点下方原座确认预约。 <button id="all-seats" type="button" class="quiet-button">查看全部座位</button></div>
@@ -134,10 +139,10 @@
           <div id="admin-grid" class="admin-grid">
             <form id="room-form" class="compact-form"><h3>新增空间</h3><label>编号<input id="new-room-id" required></label><label>名称<input id="new-room-name" required></label><label>区域<input id="new-room-area" required></label><label>类型<select id="new-room-type"><option value="study">自习空间</option><option value="classroom">教室</option></select></label><label>开放范围<select id="new-room-scope"><option value="campus">全校开放</option><option value="department">院系专属</option></select></label><label>所属院系<input id="new-room-department" placeholder="专属空间填写院系"></label><div class="two-fields"><label>开放<input id="new-room-open" type="time" value="07:00" required></label><label>关闭<input id="new-room-close" type="time" value="22:00" required></label></div><label>座位数<input id="new-room-capacity" type="number" min="1" value="20" required></label><button class="primary-button" type="submit">创建空间</button></form>
             <form id="hours-form" class="compact-form"><h3>修改开放时间</h3><label>房间<select id="hours-room" required></select></label><div class="two-fields"><label>开放<input id="hours-open" type="time" required></label><label>关闭<input id="hours-close" type="time" required></label></div><p>已确认的安排保留，新预约和待终审申请按新时间校验。</p><button class="primary-button" type="submit">保存开放时间</button></form>
-            <form id="seat-form" class="compact-form"><h3>新增座位</h3><label>座位编号<input id="new-seat-id" required></label><label>所属空间<select id="new-seat-room" required></select></label><label>显示名称<input id="new-seat-label" required></label><label class="check-label"><input id="new-seat-power" type="checkbox"> 有电源</label><label class="check-label"><input id="new-seat-accessible" type="checkbox"> 无障碍座位</label><button class="primary-button" type="submit">创建座位</button></form>
+            <form id="seat-form" class="compact-form"><h3>新增座位</h3><label>座位编号<input id="new-seat-id" required></label><label>所属空间<select id="new-seat-room" required></select></label><label>显示名称<input id="new-seat-label" required></label><label>电源标记<select id="new-seat-power-type"><option value="none">无电源</option><option value="fixed">固定插座</option><option value="track">移动导轨插座</option></select></label><input id="new-seat-power" type="checkbox" hidden><label class="check-label"><input id="new-seat-accessible" type="checkbox"> 无障碍座位</label><button class="primary-button" type="submit">创建座位</button></form>
             <form id="user-form" class="compact-form"><h3>新增账号</h3><label>登录名<input id="new-user-name" required></label><label>显示姓名<input id="new-user-display" required></label><label>通知邮箱（可选）<input id="new-user-email" type="email" autocomplete="email"></label><p class="record-meta">填写后可接收预约提醒；邮件服务需由部署环境配置。</p><label>所属院系<input id="new-user-department"></label><label>初始密码<input id="new-user-password" type="password" minlength="8" required></label><label>角色<select id="new-user-role" required></select></label><button class="primary-button" type="submit">创建账号</button></form>
             <form id="role-form" class="compact-form"><h3>新增自定义角色</h3><label>角色编号<input id="new-role-code" pattern="[a-z][a-z0-9_]{1,31}" required placeholder="例如：room_manager"></label><label>显示名称<input id="new-role-name" minlength="2" required></label><label>权限编号（逗号分隔）<textarea id="new-role-permissions" rows="3" required placeholder="resource:manage, reservation:read_all"></textarea></label><button class="primary-button" type="submit">创建角色</button><details><summary>可用权限</summary><div id="permission-catalog" class="record-meta"></div></details></form>
-            <form id="settings-form" class="compact-form"><h3>预约规则</h3><label>每次最长预约<select id="max-booking-hours"><option value="1">1 小时</option><option value="2">2 小时</option><option value="3">3 小时</option><option value="4">4 小时</option></select></label><button class="primary-button" type="submit">保存参数</button><p class="record-meta">所有预约仍按整小时计算。</p></form>
+            <form id="settings-form" class="compact-form"><h3>预约规则</h3><label>每次最长预约<select id="max-booking-hours"><option value="1">1 小时</option><option value="2">2 小时</option><option value="3">3 小时</option><option value="4">4 小时</option></select></label><label>最多提前预约<select id="max-advance-days"><option value="7">7 天</option></select></label><button class="primary-button" type="submit">保存参数</button><p class="record-meta">所有预约仍按整小时计算。</p></form>
             <form id="screen-token-form" class="compact-form"><h3>自习室屏幕</h3><label>关联空间<select id="screen-room" required></select></label><p class="record-meta">为现场屏幕发放专用令牌，用于显示该空间每日签到码。</p><button class="primary-button" type="submit">生成屏幕令牌</button><div id="screen-token-created" class="token-created" hidden></div></form>
           </div>
           <div class="subsection-heading"><h3>账号与角色</h3></div><div id="user-list" class="record-list"></div>

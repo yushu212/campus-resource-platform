@@ -1,3 +1,4 @@
+import './js/m1-seat.js';
 import { filterOrders, deadline, updateTimers } from './js/m3-repair.js';
 import { api, jsonOptions, escapeHtml } from './js/api-client.js';
 import { bindAdmin } from './js/d-admin.js';
@@ -139,6 +140,7 @@ import { bindRecords as bindHistory } from './js/m1-history.js';
     $('#seat-duration').innerHTML = Array.from({ length: maxBookingHours }, (_, index) => index + 1)
       .map((hours) => `<option value="${hours}">${hours} 小时</option>`).join('');
     $('#booking-duration-hint').textContent = `每次最多 ${maxBookingHours} 小时，整点开始`;
+    window.CampusM1?.applyPublicSettings(settings);
     $('#new-user-role').innerHTML = roleOptions.map((role) =>
       `<option value="${escapeHtml(role.code)}">${escapeHtml(role.name)}</option>`,
     ).join('');
@@ -178,7 +180,8 @@ import { bindRecords as bindHistory } from './js/m1-history.js';
       duration_hours: $('#seat-duration').value,
     });
     if ($('#seat-area').value) query.set('area', $('#seat-area').value);
-    if ($('#seat-power').checked) query.set('has_power', 'true');
+    if ($('#seat-power')?.checked) query.set('has_power', 'true');
+    if (window.CampusM1) window.CampusM1.augmentSeatQuery(query);
     return query;
   }
 
@@ -210,11 +213,16 @@ import { bindRecords as bindHistory } from './js/m1-history.js';
     }
     grid.innerHTML = seatResults.map((seat) => {
       const source = seat.blocked_by;
+      const tags = window.CampusM1 ? window.CampusM1.formatSeatTags(seat) : (seat.has_power ? ['电源'] : []);
+      const defaultLabel = seat.power_label && seat.power_type !== 'none'
+        ? seat.power_label
+        : (seat.has_power ? '有电源' : '普通座位');
       const detail = source
         ? `${source.module} · ${source.source_id} · ${source.reason}`
-        : (seat.has_power ? '有电源' : '普通座位');
+        : defaultLabel;
+      const tagText = tags.length ? ` · ${tags.map(escapeHtml).join(' / ')}` : '';
       return `<div class="seat-item"><button class="seat-card ${seat.available ? 'available' : 'occupied'}" type="button" data-seat="${escapeHtml(seat.id)}" ${seat.available ? '' : 'disabled'}>
-        <span><span class="seat-name">${escapeHtml(seat.label)}</span><span class="seat-detail">${escapeHtml(seat.room_name)} · ${escapeHtml(seat.area)}${seat.has_power ? ' · 电源' : ''}</span></span>
+        <span><span class="seat-name">${escapeHtml(seat.label)}</span><span class="seat-detail">${escapeHtml(seat.room_name)} · ${escapeHtml(seat.area)}${tagText}</span></span>
         <span class="seat-state ${seat.available ? '' : 'blocked'}">${seat.available ? '可预约' : (source?.module === 'D' ? '未开放' : '已占用')}<br><span>${escapeHtml(detail)}</span></span>
       </button>
       ${hasPermission('work_order:create') ? button('报修', 'report-seat', seat.id) : ''}</div>`;
@@ -332,6 +340,7 @@ import { bindRecords as bindHistory } from './js/m1-history.js';
         $('#max-booking-hours').innerHTML = Array.from({ length: 24 }, (_, index) => index + 1)
           .map((hours) => `<option value="${hours}">${hours} 小时</option>`).join('');
         $('#max-booking-hours').value = String(settings.max_booking_hours);
+        window.CampusM1?.populateAdminAdvanceSetting(settings);
       }
       if (canManageUsers) {
         const [users, roles, catalog] = await Promise.all([
@@ -443,6 +452,15 @@ import { bindRecords as bindHistory } from './js/m1-history.js';
       $('#notification-list').previousElementSibling.hidden = true;
     }
     setPage($$('.nav-button')[0]?.dataset.page || 'account');
+    window.CampusM1?.renderQrBanner({
+      user,
+      rooms,
+      api,
+      showMessage,
+      onCheckedIn: async () => {
+        await Promise.all([refreshSeatSearch(), refreshReservations(), refreshNotifications()]);
+      },
+    });
     await refreshNotifications();
   }
 
@@ -489,8 +507,8 @@ import { bindRecords as bindHistory } from './js/m1-history.js';
     event.preventDefault();
     refreshSeatSearch();
   });
-  ['#seat-date', '#seat-time', '#seat-duration', '#seat-area', '#seat-power'].forEach((selector) => {
-    $(selector).addEventListener('change', refreshSeatSearch);
+  ['#seat-date', '#seat-time', '#seat-duration', '#seat-area', '#seat-power', '#seat-power-type', '#seat-accessible'].forEach((selector) => {
+    $(selector)?.addEventListener('change', refreshSeatSearch);
   });
   $('#all-seats').addEventListener('click', () => {
     repeatSeatId = null;
@@ -570,10 +588,13 @@ import { bindRecords as bindHistory } from './js/m1-history.js';
   });
   $('#seat-form').addEventListener('submit', async (event) => {
     event.preventDefault();
+    const powerType = $('#new-seat-power-type')?.value || ($('#new-seat-power')?.checked ? 'fixed' : 'none');
     try {
       await api('/api/v1/admin/seats', jsonOptions('POST', {
         id: $('#new-seat-id').value.trim(), room_id: $('#new-seat-room').value,
-        label: $('#new-seat-label').value.trim(), has_power: $('#new-seat-power').checked,
+        label: $('#new-seat-label').value.trim(),
+        power_type: powerType,
+        has_power: powerType !== 'none',
         accessible: $('#new-seat-accessible').checked,
       }));
       event.target.reset();
@@ -598,15 +619,17 @@ import { bindRecords as bindHistory } from './js/m1-history.js';
 
   $('#settings-form').addEventListener('submit', async (event) => {
     event.preventDefault();
+    const payload = { max_booking_hours: Number($('#max-booking-hours').value) };
+    if ($('#max-advance-days')?.value) {
+      payload.max_advance_days = Number($('#max-advance-days').value);
+    }
     try {
-      const result = await api('/api/v1/admin/settings', jsonOptions('PUT', {
-        max_booking_hours: Number($('#max-booking-hours').value),
-      }));
+      const result = await api('/api/v1/admin/settings', jsonOptions('PUT', payload));
       maxBookingHours = result.max_booking_hours;
       $('#seat-duration').innerHTML = Array.from({ length: maxBookingHours }, (_, index) => index + 1)
         .map((hours) => `<option value="${hours}">${hours} 小时</option>`).join('');
-      $('#booking-duration-hint').textContent = `每次最多 ${maxBookingHours} 小时，整点开始`;
-      showMessage(`每次最长预约已设为 ${maxBookingHours} 小时。`);
+      window.CampusM1?.applyPublicSettings(result);
+      showMessage(`预约规则已更新：单次最长 ${maxBookingHours} 小时，最多提前 ${result.max_advance_days ?? 7} 天。`);
     } catch (error) { showMessage(error.message); }
   });
 
@@ -698,7 +721,8 @@ import { bindRecords as bindHistory } from './js/m1-history.js';
         $('#seat-time').value = `${String(start.getHours()).padStart(2, '0')}:00`;
         $('#seat-duration').value = String(Math.min(row.duration_hours, maxBookingHours));
         $('#seat-area').value = '';
-        $('#seat-power').checked = false;
+        if ($('#seat-power')) $('#seat-power').checked = false;
+        window.CampusM1?.resetFiltersForReuse();
         setPage('seats');
         showMessage(`已定位原座 ${row.seat_id}，请核对日期和时长后确认。`);
       } else if (action === 'room-info') {
