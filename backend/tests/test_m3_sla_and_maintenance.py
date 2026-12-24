@@ -120,8 +120,17 @@ def test_protection_and_retry(system, whole_room):
     if whole_room:
         expected.add("neighbor")
     assert {row["id"] for row in filtered.json()} == expected
+    release_times = []
     for _ in range(2):
         assert client.post(path + "/accept").status_code == 200
+        with sessions() as db:
+            hold = db.scalars(
+                select(ResourceHold).where(ResourceHold.source_id == order["id"])
+            ).one()
+            assert not hold.active and hold.released_at is not None
+            assert hold.start_at <= hold.released_at < hold.end_at
+            release_times.append(hold.released_at)
+    assert release_times[0] == release_times[1]
     assert client.post(path + "/rating", json={"rating": 5}).status_code == 200
     assert client.post(path + "/rating", json={"rating": 1}).status_code == 409
 

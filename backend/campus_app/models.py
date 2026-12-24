@@ -222,6 +222,13 @@ class ResourceHold(Base):
     reason: Mapped[str] = mapped_column(String(200))
     active: Mapped[bool] = mapped_column(Boolean, default=True, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now_local)
+    released_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+    def release(self, when: datetime) -> None:
+        """Keep the first successful release time, including on repeated requests."""
+        if self.active:
+            self.active = False
+            self.released_at = when
 
 
 class WorkOrder(Base):
