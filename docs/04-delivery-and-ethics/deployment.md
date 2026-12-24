@@ -22,18 +22,20 @@ PYTHONPATH=backend uv run python -m campus_app.worker
 
 ## Compose 测试环境
 
-1. 复制 `.env.example` 为 `.env`，本地使用时保留演示模式。
+[部署目录](../../deploy/) 集中保存镜像构建文件和环境覆盖配置。Compose 从根目录的 [compose.yaml](../../compose.yaml) 启动，默认使用仓库根目录作为构建上下文。
+
+1. 在仓库根目录操作。默认配置可直接启动。如需自定义端口或邮件参数，首次运行 `cp -n deploy/.env.example .env`，再编辑根目录的 `.env`。
 2. 执行 `docker compose up --build`。
 3. API 容器等待数据库健康后，从 Alembic 迁移到最新版本，再启动服务；worker 等 API 健康后启动。
 4. 浏览器打开 `http://127.0.0.1:8000`。停止环境用 `docker compose down`；如需清除所有本地数据库数据，才额外使用 `--volumes`。
 
-本地 Compose 默认向 Mailpit 投递测试邮件，收件箱见 `http://127.0.0.1:8025`。生产环境必须使用独立配置，`compose.prod.yaml` 默认不启用 Mailpit。
+本地 Compose 默认向 Mailpit 投递测试邮件，收件箱见 `http://127.0.0.1:8025`。生产环境必须使用独立配置，[deploy/compose.prod.yaml](../../deploy/compose.prod.yaml) 默认不启用 Mailpit。
 
 GitHub Actions 的 CI 会自动创建一套全新 PostgreSQL 环境，验证登录、查座、预约冲突、教室审批、Mailpit 和 Agent HTTP 操作，然后销毁测试容器和数据库卷。这是每次工作流的临时环境，不会留下共享测试网址。
 
 ## 组内常驻测试环境
 
-CI 文件另含 `deploy-group-test`。由小组准备专用 Linux runner（标签 `campus-staging`），在仓库变量中启用 `ENABLE_GROUP_TEST_DEPLOY=true`，并在 staging Environment 配置独立的 `APP_SECRET`、`POSTGRES_PASSWORD`。仅 main 上通过 CI 的 push 会触发部署。测试环境使用独立 Compose 项目及数据卷，通过 `compose.staging.yaml` 覆盖端口（需要支持 `!override` 的 Compose），API 和 Mailpit 默认监听本机 8100、8125，演示账号只用于受限组内测试。测试与生产发布分别串行执行，请组员约定共享环境的联调时段。运行版本通过 `GET /health` 的 `revision` 字段核对提交 SHA。本轮尚无远程部署记录。
+CI 文件另含 `deploy-group-test`。由小组准备专用 Linux runner（标签 `campus-staging`），在仓库变量中启用 `ENABLE_GROUP_TEST_DEPLOY=true`，并在 staging Environment 配置独立的 `APP_SECRET`、`POSTGRES_PASSWORD`。仅 main 上通过 CI 的 push 会触发部署。测试环境使用独立 Compose 项目及数据卷，通过 [deploy/compose.staging.yaml](../../deploy/compose.staging.yaml) 覆盖端口（需要支持 `!override` 的 Compose），API 和 Mailpit 默认监听本机 8100、8125，演示账号只用于受限组内测试。测试与生产发布分别串行执行，请组员约定共享环境的联调时段。运行版本通过 `GET /health` 的 `revision` 字段核对提交 SHA。本轮尚无远程部署记录。
 
 ## 生产发布
 

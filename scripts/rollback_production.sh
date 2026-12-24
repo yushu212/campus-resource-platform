@@ -26,7 +26,13 @@ if [[ -n "$(git status --porcelain --untracked-files=no)" ]]; then
 fi
 gzip -t "$backup_file"
 
-compose=(docker compose -f compose.yaml -f compose.prod.yaml)
+# Validate the target layout before stopping services or touching the database.
+target_override=deploy/compose.prod.yaml
+if ! git cat-file -e "refs/tags/${target_tag}:$target_override" 2>/dev/null; then
+  target_override=compose.prod.yaml
+fi
+git cat-file -e "refs/tags/${target_tag}:$target_override"
+compose=(docker compose -f compose.yaml -f deploy/compose.prod.yaml)
 
 echo "[1/4] Stopping application services before rollback..."
 "${compose[@]}" stop api worker resource
@@ -36,6 +42,7 @@ CAMPUS_RESTORE_ONLY=true CAMPUS_CONFIRM_DATABASE_RESTORE=RESTORE bash "$(dirname
 
 echo "[3/4] Checking out approved tag ${target_tag} and rebuilding containers..."
 git checkout --detach "refs/tags/${target_tag}"
+compose=(docker compose -f compose.yaml -f "$target_override")
 export APP_REVISION="$(git rev-parse HEAD)"
 "${compose[@]}" up --detach --build --remove-orphans
 
