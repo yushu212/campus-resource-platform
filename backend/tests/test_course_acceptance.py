@@ -378,3 +378,71 @@ def test_browser_rebooks_original_seat_and_updates_hours(system):
     new = [r for r in bookings if r["id"] != "RSV-HISTORY"]
     assert len(new) == 1 and new[0]["seat_id"] == "A02" and new[0]["status"] == "confirmed"
     assert all(s["blocked_by"]["module"] == "D" for s in room_seats(client, "LIB-1"))
+
+
+@pytest.mark.skipif(
+    os.getenv("RUN_BROWSER_TESTS") != "1",
+    reason="enable with RUN_BROWSER_TESTS=1 and an installed Chromium",
+)
+def test_browser_m2_classroom_submit_and_two_stage_approval(system):
+    """Browser E2E: student submits M2 application, approver1 & approver2 approve in UI, locking C201 seats."""
+    client, _sessions = system
+    start = future_start()[:16]  # YYYY-MM-DDTHH:MM for datetime-local input
+    day = start[:10]
+    end = f"{day}T11:00"
+
+    with serve_http(client.app) as url, sync_playwright() as playwright:
+        browser = playwright.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
+        page = browser.new_page(timezone_id="Asia/Shanghai")
+        page.goto(url)
+
+        def sign_in(name: str) -> None:
+            page.locator("#username").fill(name)
+            page.locator("#password").fill("demo-pass-123")
+            page.locator("#login-form button[type=submit]").click()
+            expect(page.locator("#header-user")).to_be_visible()
+
+        # 1. Student submits classroom application in Web UI and verifies list renders timeRange cleanly
+        sign_in("student")
+        page.locator('#main-nav [data-page="classrooms"]').click()
+        page.locator("#classroom-room").select_option("C201")
+        page.locator("#classroom-start").fill(start)
+        page.locator("#classroom-end").fill(end)
+        page.locator("#classroom-purpose").fill("工程伦理小组联调研讨")
+        page.locator("#classroom-form button[type=submit]").click()
+        expect(page.locator("#classroom-list")).to_contain_text("工程伦理小组联调研讨")
+        expect(page.locator("#classroom-list")).to_contain_text("10:00–11:00")
+        expect(page.locator("#classroom-list")).not_to_contain_text("is not defined")
+        page.locator("#logout-button").click()
+
+        # 2. Stage-1 approver approves in Operations workbench UI
+        sign_in("approver1")
+        page.locator('#main-nav [data-page="operations"]').click()
+        expect(page.locator("#approval-list")).to_contain_text("工程伦理小组联调研讨")
+        page.locator('#approval-list [data-action="approve-application"]').click()
+        expect(page.locator("#page-message")).to_contain_text("本级审批已通过")
+        page.locator("#logout-button").click()
+
+        # 3. Stage-2 approver gives final approval in UI, triggering HTTP hold on C201
+        sign_in("approver2")
+        page.locator('#main-nav [data-page="operations"]').click()
+        expect(page.locator("#approval-list")).to_contain_text("第1级通过")
+        page.locator('#approval-list [data-action="approve-application"]').click()
+        expect(page.locator("#page-message")).to_contain_text("本级审批已通过")
+        expect(page.locator("#approval-list")).to_contain_text("当前没有待审批申请")
+        page.locator("#logout-button").click()
+
+        # 4. Student sees approved record and M2 provenance blocking C201 seats in UI
+        sign_in("student")
+        page.locator('#main-nav [data-page="classrooms"]').click()
+        expect(page.locator("#classroom-list")).to_contain_text("已通过")
+        expect(page.locator("#classroom-list")).to_contain_text("第2级通过")
+        page.locator('#main-nav [data-page="seats"]').click()
+        page.locator("#seat-date").fill(day)
+        page.locator("#seat-time").fill("10:00")
+        page.locator("#seat-duration").select_option("1")
+        page.locator("#seat-search-form button[type=submit]").click()
+        c201_card = page.locator('#seat-grid [data-seat="C201-01"]')
+        expect(c201_card).to_be_disabled()
+        expect(c201_card).to_contain_text("M2 ·")
+        browser.close()

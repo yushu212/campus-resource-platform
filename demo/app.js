@@ -89,9 +89,9 @@ import { bindRecords as bindHistory } from './js/m1-history.js';
     return `<button class="small-button ${danger ? 'danger' : ''}" type="button" data-action="${escapeHtml(action)}" data-id="${escapeHtml(id)}" ${extra}>${escapeHtml(label)}</button>`;
   }
 
-  const common = { $, getUser: () => currentUser, hasPermission, button, recordCard, emptyState };
+  const common = { $, getUser: () => currentUser, hasPermission, button, recordCard, emptyState, timeRange };
   const refreshApplications = bindClassrooms(common);
-  const refreshReservations = bindHistory({ ...common, timeRange });
+  const refreshReservations = bindHistory(common);
   const adminPanel = bindAdmin({ loadDirectory, refreshAdmin, showMessage });
 
   function setPage(page) {
@@ -186,7 +186,7 @@ import { bindRecords as bindHistory } from './js/m1-history.js';
   }
 
   async function refreshSeatSearch() {
-    if (!currentUser) return;
+    if (!currentUser || !$('#seat-date').value) return;
     const version = ++searchVersion;
     $('#repeat-seat-panel').hidden = !repeatSeatId;
     $('#repeat-seat-label').textContent = repeatSeatId ? `再次预约原座 ${repeatSeatId}` : '';
