@@ -52,7 +52,7 @@ export function bindRecords({ $, getUser, hasPermission, button, recordCard, emp
           meta: `预约 ${escapeHtml(appeal.reservation_id)} · ${escapeHtml(appeal.reason)}`,
           middle: '复核通过会解除该预约的违约记录。',
           status: 'pending',
-          actions: button('通过并解封', 'approve-appeal', appeal.id)
+          actions: button('通过申诉', 'approve-appeal', appeal.id)
             + button('驳回', 'reject-appeal', appeal.id, '', true),
         })).join('') : emptyState('当前没有待复核申诉。');
         list.innerHTML = '';
@@ -77,9 +77,9 @@ export function bindRecords({ $, getUser, hasPermission, button, recordCard, emp
       list.innerHTML = appeals.length ? appeals.map((appeal) => recordCard({
         title: `预约 ${appeal.reservation_id} · 申诉 ${appeal.id}`,
         meta: escapeHtml(appeal.reason),
-        middle: escapeHtml(appeal.comment || '等待复核'),
+        middle: escapeHtml(appeal.comment || (appeal.status === 'pending' ? '等待复核' : '复核已完成')),
         status: appeal.status,
-        statusLabel: { pending: '待复核', approved: '已通过并解封', rejected: '未通过' }[appeal.status] || appeal.status,
+        statusLabel: { pending: '待复核', approved: '已撤销该次违约', rejected: '未通过' }[appeal.status] || appeal.status,
       })).join('') : (eligible.length ? '' : emptyState('没有可申诉的违约记录。'));
     } catch (error) { list.innerHTML = emptyState(error.message); }
   }
@@ -105,7 +105,8 @@ export function bindRecords({ $, getUser, hasPermission, button, recordCard, emp
     const target = event.target.closest('[data-action="approve-appeal"], [data-action="reject-appeal"]');
     if (!target) return;
     const decision = target.dataset.action === 'approve-appeal' ? 'approve' : 'reject';
-    const comment = window.prompt(decision === 'approve' ? '填写复核说明（可留空）：' : '填写驳回原因：') || '';
+    const comment = window.prompt(decision === 'approve' ? '填写复核说明（可留空）：' : '填写驳回原因：');
+    if (comment === null) return;
     if (decision === 'reject' && !comment.trim()) return;
     try {
       await api(`/api/v1/violation-appeals/${encodeURIComponent(target.dataset.id)}/decision`, jsonOptions('POST', { decision, comment }));
