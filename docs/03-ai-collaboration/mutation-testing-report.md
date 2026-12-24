@@ -35,7 +35,7 @@
 | M1 · A | 绕过同座冲突保护 | `test_regressions.py` | 两人抢同座的并发断言失败 | 待签收 |
 | M2 · 成员 2 (B) | 注释掉两级审批权限检查或信用违约门槛拦截 | `test_m2_threshold_and_appeals.py` | 待成员 2 实跑补充 | 待签收 |
 | M3 · 成员 3 (C) | 移除 `holds.py` 开始维修时的 `protect_window(db, hold, hold.start_at)` | `test_m3_sla_and_maintenance.py` | PR #6 已记录：单座与整室 `protection_and_retry` 均转红（原预约仍为 `confirmed` 而非 `maintenance_cancel`） | 待 C/A/D/E 联审签收 |
-| D 架构 · 成员 4 (D) | 在 `m1_seat` 中临时写一句跨包导入 `m2_classroom` 内部函数 | `test_arch_boundaries.py` | [越界导入实验](D-架构纠偏.md) 中架构检查失败 | 待签收 |
+| D 架构 · 成员 4 (D) | 在 `m1_seat` 中临时写一句跨包导入 `m2_classroom` 内部函数 | `test_arch_boundaries.py` | [越界导入实验](cases/D-架构纠偏.md) 中架构检查失败 | 待签收 |
 | 交付 · E | 移除审计鉴权、漏记未签到违约、漏写发信时间 | `test_d_worker_mail_migrations.py` | 3 项变异分别使目标用例失败 | 待签收 |
 
 ## 三、集成复测

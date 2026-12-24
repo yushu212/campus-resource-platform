@@ -13,7 +13,7 @@
 | M1-04 | 停用和预约竞争时只允许一方成功。取消后可停用、重启。已有整室占用同样受保护 | test_d_rbac_locks_analytics.py |
 | INT-01 | 两种入口遇资源服务离线均不释放已批申请，重试返回原结果且只有一次审计。已结束的时段不能终审 | test_d_rbac_locks_analytics.py |
 | INT-01 | M2 终审回包丢失、M3 开工与验收离线、维修免责、其他来源保留 | test_course_acceptance.py、test_m3_sla_and_maintenance.py |
-| 难点 1 | 临时注入跨包导入，守护测试失败并给出文件与行号 | [实验记录](../03-ai-collaboration/D-架构纠偏.md) |
+| 难点 1 | 临时注入跨包导入，守护测试失败并给出文件与行号 | [实验记录](../03-ai-collaboration/cases/D-架构纠偏.md) |
 
 ## 三分钟演示
 

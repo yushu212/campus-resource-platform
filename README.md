@@ -2,30 +2,50 @@
 
 复旦大学 · 软件过程管理与工程伦理 · 第 29 组
 
-![系统架构、跨模块契约与六人分工](docs/02-architecture/platform.svg)
+**同一间教室，谁能用、为什么不能用、什么时候重新开放？** 知栖把个人订座、整室审批和物业维修放在同一张资源目录上。学生查座时可以看到占用来自哪张单，管理人员能追溯每次变更。
 
-学生可以查座、申请整间教室、报修并接收通知。管理端提供角色权限、空间启停、预约利用率和审计记录。主服务、资源服务和 worker 共用数据库，核心业务无需安装 DSH。
+[仓库目录](docs/02-architecture/仓库目录说明.md)　·　[全部文档](docs/README.md)　·　[六个实现难点与 AI 纠偏](docs/03-ai-collaboration/ai-steering-and-pitfalls.md)　·　[答辩提纲](deliverables/答辩提纲.md)　·　[运行项目](#本地运行)
 
-| 入口 | 内容 |
-|---|---|
-| [01 需求](docs/01-requirements/requirements.md) | [详细需求](docs/01-requirements/requirements-detailed.md) · [产品规格](docs/01-requirements/校园资源平台需求规格说明书.md) |
-| [02 架构与分工](docs/02-architecture/architecture.md) | [ADR-001](docs/02-architecture/ADR-001.md) · [接口契约](docs/02-architecture/api-contracts.md) · [仓库目录](docs/02-architecture/仓库目录说明.md) |
-| [03 AI 协作](docs/03-ai-collaboration/README.md) | [跨包依赖与断网反例](docs/03-ai-collaboration/D-架构纠偏.md) · [开发记录](docs/03-ai-collaboration/ai-worklog.md) |
-| [04 交付与伦理](docs/04-delivery-and-ethics/D-验收.md) | [部署](docs/04-delivery-and-ethics/deployment.md) · [伦理](docs/04-delivery-and-ethics/ethics.md) · [早期验收报告](docs/04-delivery-and-ethics/archive/课程项目变更与验收报告.md) |
+[![知栖架构与六人分工，点击查看大图](docs/02-architecture/platform.svg)](docs/02-architecture/platform.svg)
 
-## 现在能演示什么
+[高清 PNG](deliverables/架构与六人分工.png) · [架构详解](docs/02-architecture/architecture.md) · [设计取舍](docs/02-architecture/ADR-001.md) · [HTTP 契约](docs/02-architecture/api-contracts.md)
 
-- 学生按固定插座、移动导轨插座等条件查座，预约后可用房间动态码或扫码签到。系统拦截同座冲突及同一学生的重叠预约。
-- 管理员可按日期、空间查看分时预约利用率，管理资源启停、角色权限和最长预约时长。最长时长默认 4 小时，可由管理员调整。
-- 教室申请经过两级审批；最终通过后才锁定全室座位。
-- 报修可派单、维修、验收和评价；维修开始时占用相关资源，验收后释放。
-- 屏幕使用仅绑定一个房间的专用令牌展示每日签到码。
-- worker 处理预约提醒、未签到释放、申请超时、维修超时升级；配置 SMTP 后可投递邮件。
-- 可选 Agent 的写操作接口要求先预览，再由用户明确确认。
+## 六人分工与代码入口
+
+| 主责 | 负责的问题 | 代码入口 |
+|---|---|---|
+| A · 座位预约 | 防止同座抢占和同人重复预约，支持动态码与扫码签到 | [M1](backend/campus_app/modules/m1_seat/) · [签到屏](demo/screen.html) |
+| B · 教室申请 | 两级审批、驳回、超时和撤销，终审后才占用全室 | [M2](backend/campus_app/modules/m2_classroom/) · [审批入口](backend/campus_app/routers/m2.py) |
+| C · 物业报修 | 从派单到验收，保护因维修无法入座的学生 | [M3](backend/campus_app/modules/m3_maintenance/) |
+| D · 公共架构 | 权限、空间目录、占用与释放、利用率和接口边界 | [公共层](backend/campus_app/modules/d_shared/) · [资源服务](backend/campus_app/resource_service.py) · [契约](backend/campus_app/contracts/) |
+| E · 测试与交付 | 定时任务、通知投递、审计检索、数据迁移和持续集成 | [后台](backend/campus_app/worker.py) · [迁移](backend/migrations/) · [工作流](.github/workflows/) |
+| F · 智能助手 | 缺参追问、预览、拒绝、确认与权限复核 | [网关](backend/campus_app/modules/agent_gateway/) · [可选插件](optional-agent/dsh-campus-resource/) |
+
+表中列出责任范围。个人交付以各自的 PR 和验收记录为准。核心功能可直接通过网页使用。
+
+## 实现难点与 AI 纠偏
+
+- **停掉资源服务，为什么还能取消教室？** 最初只检查取消后能否订座，主进程直接改库也能通过。补上断网、恢复和重复取消后，网页与 Agent 都必须走同一个资源服务。[失败记录](docs/03-ai-collaboration/cases/D-架构纠偏.md)
+- **9 点 55 分开始维修，10 点预约的学生会被记违约吗？** 仅阻止新预约会漏掉旧预约。我们要求 AI 分别处理临近、正在使用和较远的预约，并检查学生的违约记录。[维修案例](docs/03-ai-collaboration/cases/C-维修免责.md)
+- **测试报错就算发现了缺陷吗？** 先跑正常基线，再故意破坏四条规则，要求指定用例失败。环境加载失败单独报告。[变异实验](docs/03-ai-collaboration/mutation-testing-report.md)
+
+[其余案例与复现命令](docs/03-ai-collaboration/ai-steering-and-pitfalls.md) · [需求与待确认政策](docs/01-requirements/requirements.md) · [工程伦理](docs/04-delivery-and-ethics/ethics.md)
 
 ## 本地运行
 
-需要 Python 3.12 和 uv。首次运行：
+### 一次启动全部服务
+
+安装 Docker Compose 后，在仓库根目录运行下列命令。默认启动主服务、资源服务、后台任务、PostgreSQL 和 Mailpit。
+
+```sh
+docker compose up --build --wait
+```
+
+打开 [平台](http://127.0.0.1:8000) 或 [测试收件箱](http://127.0.0.1:8025)。学生演示账号为 `student`，密码为 `demo2026`。停止服务用 `docker compose down`。演示凭据仅用于本地环境。
+
+### 使用 Python 3.12 和 uv 分进程运行
+
+先在第一个终端启动主服务。
 
 ```sh
 uv sync --frozen
@@ -41,9 +61,7 @@ M2 终审与已批准申请的取消、M3 开始维修与验收需要 D 资源�
 uv run uvicorn campus_app.resource_service:app --app-dir backend --host 127.0.0.1 --port 8001
 ```
 
-运行 `docker compose up --build --wait` 可同时启动主服务、资源服务、worker、PostgreSQL 和 Mailpit。浏览器打开 <http://127.0.0.1:8025> 查看测试邮件。本机单独启动时，将 SMTP 和数据库配置导出为进程环境变量。
-
-异步业务任务需单独启动：
+在第三个终端启动定时任务。自定义数据库和 SMTP 配置时，三个进程应使用相同的环境变量。
 
 ```sh
 PYTHONPATH=backend uv run python -m campus_app.worker
@@ -68,11 +86,4 @@ node --test optional-agent/dsh-campus-resource/contract.test.mjs
 
 容器配置见 [Compose](compose.yaml)。[GitHub Actions](https://github.com/yushu212/campus-resource-platform/actions) 运行风格检查、浏览器、迁移、双数据库及临时环境冒烟测试。组内测试环境和生产发布以各自工作流记录为准。
 
-## 代码导航
-
-[完整目录](docs/02-architecture/仓库目录说明.md) · [验证与运维脚本](scripts/README.md) · [可选 DSH 插件](optional-agent/dsh-campus-resource/) · [启动阶段存档](docs/04-delivery-and-ethics/archive/)
-
-- `backend/campus_app/modules/` 按 M1、M2、M3、D、Agent 划分业务包。`routers/` 对接公开路由，`contracts/` 定义占用接口与客户端。
-- `demo/js/` 分离公共请求、预约历史、教室申请、工单与运营看板。`demo/app.js` 负责应用入口和页面事件。
-- `backend/tests/` 包含架构边界、模块行为和跨进程回归。迁移位于 `backend/migrations/`。
-- 项目使用 AI 辅助开发。自动检查、个人审查、真实 DSH 会话与生产发布分别记录。分工和技术决策以 [ADR-001](docs/02-architecture/ADR-001.md) 为准。
+[验证脚本](scripts/README.md) · [部署和回退](docs/04-delivery-and-ethics/deployment.md) · [组内协作规则](AGENTS.md)
