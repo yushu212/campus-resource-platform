@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="408" viewBox="0 0 1080 408" role="img" aria-labelledby="title desc" lang="zh-CN">
+<title id="title">C201 维修结束，明早的社团申请仍然有效</title>
+<desc id="desc">社团和维修分别保留独立的占用记录。验收只能解除工单对应的限制，不会取消已获批的社团申请。</desc>
+<style>text{font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",Arial,sans-serif}</style>
+<rect x="0" y="0" width="1080" height="408" rx="16" fill="#f5f8fa" stroke="none" stroke-width="1.5"/>
+<rect x="0" y="0" width="1080" height="72" rx="0" fill="#12344a" stroke="none" stroke-width="1.5"/>
+<rect x="30" y="17" width="52" height="38" rx="8" fill="#b7f0dd" stroke="none" stroke-width="1.5"/>
+<text x="56" y="45" fill="#12344a" font-weight="750" text-anchor="middle" font-size="25">03</text>
+<text x="103" y="47" fill="#ffffff" font-weight="680" text-anchor="start" font-size="29">C201 维修结束，明早的社团申请仍然有效</text>
+<text x="388" y="114" fill="#12344a" font-weight="600" text-anchor="middle" font-size="24">验收前</text>
+<text x="864" y="114" fill="#12344a" font-weight="600" text-anchor="middle" font-size="24">验收后</text>
+<g transform="translate(34 151) scale(1)">
+<path d="M3 37H37M7 37V4H32V37M12 36V8H27V36M22 21H23" stroke="#245c99" fill="none" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="85" y="180" fill="#183b4f" font-weight="650" text-anchor="start" font-size="24">社团申请</text>
+<rect x="215" y="136" width="345" height="72" rx="10" fill="#e6f1fc" stroke="none" stroke-width="1.5"/>
+<text x="388" y="181" fill="#245c99" font-weight="600" text-anchor="middle" font-size="24">明早 9–12 点已获批</text>
+<path d="M582 172H672m-10 -8l10 8-10 8" stroke="#245c99" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="694" y="136" width="340" height="72" rx="10" fill="#e6f1fc" stroke="none" stroke-width="1.5"/>
+<text x="864" y="181" fill="#245c99" font-weight="600" text-anchor="middle" font-size="24">明早 9–12 点仍有效</text>
+<g transform="translate(34 244) scale(1)">
+<path d="M22 5a10 10 0 0 0 -9 13L4 29Q1 34 7 37Q10 38 13 35L24 23A10 10 0 0 0 36 11L29 17L22 11L28 5Z" stroke="#ad3e23" fill="none" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="85" y="273" fill="#183b4f" font-weight="650" text-anchor="start" font-size="24">维修工单</text>
+<rect x="215" y="229" width="345" height="72" rx="10" fill="#ffebe4" stroke="none" stroke-width="1.5"/>
+<text x="388" y="274" fill="#ad3e23" font-weight="600" text-anchor="middle" font-size="24">故障维修中</text>
+<path d="M582 265H672m-10 -8l10 8-10 8" stroke="#006957" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="694" y="229" width="340" height="72" rx="10" fill="#dcf4e9" stroke="none" stroke-width="1.5"/>
+<text x="864" y="274" fill="#006957" font-weight="600" text-anchor="middle" font-size="24">已验收，解除维修限制</text>
+<rect x="24" y="327" width="1032" height="60" rx="10" fill="#12344a" stroke="none" stroke-width="1.5"/>
+<text x="540" y="366" fill="#ffffff" font-weight="600" text-anchor="middle" font-size="24">查明早的座位   →   仍不可约，原因是社团借用整间教室</text>
+</svg>

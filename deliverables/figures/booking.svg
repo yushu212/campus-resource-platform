@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="446" viewBox="0 0 1080 446" role="img" aria-labelledby="title desc" lang="zh-CN">
+<title id="title">预约时，既要看座位，也要看人</title>
+<desc id="desc">两人抢同一座和同一人跨座重叠都要拦截。前一段在 11 点结束，后一段从 11 点开始，可以相接。</desc>
+<style>text{font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",Arial,sans-serif}</style>
+<rect x="0" y="0" width="1080" height="446" rx="16" fill="#f5f8fa" stroke="none" stroke-width="1.5"/>
+<rect x="0" y="0" width="1080" height="72" rx="0" fill="#12344a" stroke="none" stroke-width="1.5"/>
+<rect x="30" y="17" width="52" height="38" rx="8" fill="#b7f0dd" stroke="none" stroke-width="1.5"/>
+<text x="56" y="45" fill="#12344a" font-weight="750" text-anchor="middle" font-size="25">01</text>
+<text x="103" y="47" fill="#ffffff" font-weight="680" text-anchor="start" font-size="29">预约时，既要看座位，也要看人</text>
+<rect x="24" y="123" width="1032" height="94" rx="10" fill="#ffffff" stroke="none" stroke-width="1.5"/>
+<g transform="translate(43 149) scale(1)">
+<path d="M6 22V8Q6 3 11 3H29Q34 3 34 8V22 M4 22H36V28H4Z M9 28V37M31 28V37M14 11H26" stroke="#245c99" fill="none" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="98" y="163" fill="#183b4f" font-weight="680" text-anchor="start" font-size="24">同一个座位</text>
+<text x="98" y="196" fill="#455f6e" font-weight="500" text-anchor="start" font-size="21">两人同时预约</text>
+<circle cx="891" cy="170" r="16" fill="#ad3e23" stroke="none" stroke-width="2"/>
+<path d="M886 165l10 10m0 -10l-10 10" stroke="#ffffff" fill="none" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="918" y="178" fill="#ad3e23" font-weight="650" text-anchor="start" font-size="24">只允许一条</text>
+<rect x="24" y="227" width="1032" height="94" rx="10" fill="#ffffff" stroke="none" stroke-width="1.5"/>
+<g transform="translate(43 253) scale(1)">
+<path d="M13 12a7 7 0 1 0 14 0a7 7 0 1 0 -14 0M6 35V32Q6 24 20 24Q34 24 34 32V35Z" stroke="#245c99" fill="none" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="98" y="267" fill="#183b4f" font-weight="680" text-anchor="start" font-size="24">同一个人</text>
+<text x="98" y="300" fill="#455f6e" font-weight="500" text-anchor="start" font-size="21">同时预约两个座</text>
+<circle cx="891" cy="274" r="16" fill="#ad3e23" stroke="none" stroke-width="2"/>
+<path d="M886 269l10 10m0 -10l-10 10" stroke="#ffffff" fill="none" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="918" y="282" fill="#ad3e23" font-weight="650" text-anchor="start" font-size="24">只允许一条</text>
+<rect x="24" y="331" width="1032" height="94" rx="10" fill="#ffffff" stroke="none" stroke-width="1.5"/>
+<g transform="translate(43 357) scale(1)">
+<path d="M3 20a17 17 0 1 0 34 0a17 17 0 1 0 -34 0M20 10V20L29 25" stroke="#006957" fill="none" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="98" y="371" fill="#183b4f" font-weight="680" text-anchor="start" font-size="24">相邻的时段</text>
+<text x="98" y="404" fill="#455f6e" font-weight="500" text-anchor="start" font-size="21">11 点交接</text>
+<circle cx="891" cy="378" r="16" fill="#006957" stroke="none" stroke-width="2"/>
+<path d="M884 378l5 5 9 -10" stroke="#ffffff" fill="none" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="918" y="386" fill="#006957" font-weight="650" text-anchor="start" font-size="24">都可预约</text>
+<text x="321" y="109" fill="#455f6e" font-weight="600" text-anchor="middle" font-size="22">10:00</text>
+<path d="M321 118V426" stroke="#c5d6dd" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 6"/>
+<text x="566" y="109" fill="#455f6e" font-weight="600" text-anchor="middle" font-size="22">11:00</text>
+<path d="M566 118V426" stroke="#c5d6dd" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 6"/>
+<text x="811" y="109" fill="#455f6e" font-weight="600" text-anchor="middle" font-size="22">12:00</text>
+<path d="M811 118V426" stroke="#c5d6dd" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 6"/>
+<rect x="323" y="131" width="241" height="37" rx="7" fill="#e6f1fc" stroke="none" stroke-width="1.5"/>
+<text x="444" y="157" fill="#245c99" font-weight="600" text-anchor="middle" font-size="22">小林  ·  A01</text>
+<rect x="323" y="173" width="241" height="37" rx="7" fill="#ffebe4" stroke="none" stroke-width="1.5"/>
+<text x="444" y="199" fill="#ad3e23" font-weight="600" text-anchor="middle" font-size="22">小周  ·  A01</text>
+<rect x="323" y="235" width="241" height="37" rx="7" fill="#e6f1fc" stroke="none" stroke-width="1.5"/>
+<text x="444" y="261" fill="#245c99" font-weight="600" text-anchor="middle" font-size="22">小林  ·  A01</text>
+<rect x="323" y="277" width="241" height="37" rx="7" fill="#ffebe4" stroke="none" stroke-width="1.5"/>
+<text x="444" y="303" fill="#ad3e23" font-weight="600" text-anchor="middle" font-size="22">小林  ·  A02</text>
+<rect x="323" y="339" width="241" height="37" rx="7" fill="#e6f1fc" stroke="none" stroke-width="1.5"/>
+<text x="444" y="365" fill="#245c99" font-weight="600" text-anchor="middle" font-size="22">小林  ·  A01</text>
+<rect x="568" y="381" width="241" height="37" rx="7" fill="#dcf4e9" stroke="none" stroke-width="1.5"/>
+<text x="689" y="407" fill="#006957" font-weight="600" text-anchor="middle" font-size="22">小林  ·  A02</text>
+</svg>

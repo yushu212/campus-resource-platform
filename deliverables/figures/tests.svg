@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="412" viewBox="0 0 1080 412" role="img" aria-labelledby="title desc" lang="zh-CN">
+<title id="title">怎样确认测试真的发现了问题？</title>
+<desc id="desc">正常版本通过后，在独立副本内破坏一条业务规则。只有指定检查发现对应错误，才能证明测试有效；缺少文件或测试仍通过都要继续排查。</desc>
+<style>text{font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",Arial,sans-serif}</style>
+<rect x="0" y="0" width="1080" height="412" rx="16" fill="#f5f8fa" stroke="none" stroke-width="1.5"/>
+<rect x="0" y="0" width="1080" height="72" rx="0" fill="#12344a" stroke="none" stroke-width="1.5"/>
+<rect x="30" y="17" width="52" height="38" rx="8" fill="#b7f0dd" stroke="none" stroke-width="1.5"/>
+<text x="56" y="45" fill="#12344a" font-weight="750" text-anchor="middle" font-size="25">05</text>
+<text x="103" y="47" fill="#ffffff" font-weight="680" text-anchor="start" font-size="29">怎样确认测试真的发现了问题？</text>
+<rect x="26" y="158" width="202" height="159" rx="14" fill="#ffffff" stroke="#c5d6dd" stroke-width="1.5"/>
+<circle cx="127" cy="194" r="20" fill="#006957" stroke="none" stroke-width="2"/>
+<path d="M120 194l5 5 9 -10" stroke="#ffffff" fill="none" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="127" y="247" fill="#183b4f" font-weight="600" text-anchor="middle" font-size="24">先跑正常版本</text>
+<text x="127" y="283" fill="#455f6e" font-weight="500" text-anchor="middle" font-size="21">确认测试通过</text>
+<path d="M240 238H275m-10 -8l10 8-10 8" stroke="#455f6e" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="287" y="158" width="220" height="159" rx="14" fill="#e6f1fc" stroke="none" stroke-width="1.5"/>
+<g transform="translate(377 173) scale(1)">
+<path d="M13 3H27M16 3V16L5 32Q3 37 9 37H31Q37 37 35 32L24 16V3M12 23H28M17 29H18M25 32H26" stroke="#245c99" fill="none" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="397" y="247" fill="#245c99" font-weight="600" text-anchor="middle" font-size="24">故意引入错误</text>
+<text x="397" y="283" fill="#455f6e" font-weight="500" text-anchor="middle" font-size="21">一次改一条规则</text>
+<path d="M507 238H553V143H590M553 238H590M553 238V333H590" stroke="#455f6e" fill="none" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="553" cy="143" r="5" fill="#006957" stroke="none" stroke-width="2"/>
+<rect x="589" y="102" width="465" height="82" rx="12" fill="#dcf4e9" stroke="none" stroke-width="1.5"/>
+<text x="613" y="135" fill="#006957" font-weight="680" text-anchor="start" font-size="23">指定测试发现了对应错误</text>
+<text x="613" y="166" fill="#455f6e" font-weight="500" text-anchor="start" font-size="21">记录失败原因，恢复原版本</text>
+<circle cx="1010" cy="143" r="16" fill="#006957" stroke="none" stroke-width="2"/>
+<path d="M1003 143l5 5 9 -10" stroke="#ffffff" fill="none" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="553" cy="238" r="5" fill="#ad3e23" stroke="none" stroke-width="2"/>
+<rect x="589" y="197" width="465" height="82" rx="12" fill="#ffebe4" stroke="none" stroke-width="1.5"/>
+<text x="613" y="230" fill="#ad3e23" font-weight="680" text-anchor="start" font-size="23">改坏了，测试仍然通过</text>
+<text x="613" y="261" fill="#455f6e" font-weight="500" text-anchor="start" font-size="21">补上漏掉的检查条件</text>
+<circle cx="553" cy="333" r="5" fill="#12344a" stroke="none" stroke-width="2"/>
+<rect x="589" y="292" width="465" height="82" rx="12" fill="#ffffff" stroke="none" stroke-width="1.5"/>
+<text x="613" y="325" fill="#12344a" font-weight="680" text-anchor="start" font-size="23">缺少文件，程序无法启动</text>
+<text x="613" y="356" fill="#455f6e" font-weight="500" text-anchor="start" font-size="21">先修复环境，再重新验证</text>
+</svg>
