@@ -84,6 +84,7 @@ def system(
     monkeypatch.setattr("campus_app.config.DATABASE_URL", database_url)
     config = Config()
     config.set_main_option("script_location", "backend/migrations")
+    config.set_main_option("sqlalchemy.url", database_url.replace("%", "%%"))
     command.upgrade(config, "head")
     engine = _make_engine(database_url)
     testing_sessions = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)

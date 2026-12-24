@@ -21,7 +21,7 @@ from campus_app.modules.m1_seat.service import (
     search_available_seats,
 )
 from campus_app.rbac import has_permission
-from campus_app.views import reservation_view
+from campus_app.views import reservation_status_filter, reservation_view
 
 router = APIRouter(prefix="/api/v1", tags=["M1 · 自习座位预约"])
 
@@ -89,7 +89,7 @@ def list_reservations(
     elif not can_read_all:
         statement = statement.where(Reservation.user_id == user.id)
     if status_filter:
-        statement = statement.where(Reservation.status == status_filter)
+        statement = statement.where(Reservation.status == reservation_status_filter(status_filter))
     return [reservation_view(row) for row in db.scalars(statement).unique().all()]
 
 

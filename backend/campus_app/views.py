@@ -43,6 +43,11 @@ def room_view(room: Room) -> dict:
     }
 
 
+def reservation_status_filter(status: str) -> str:
+    """Translate the API status back to the compact value used in storage."""
+    return EXEMPT if status == PUBLIC_EXEMPT else status
+
+
 def reservation_view(reservation: Reservation) -> dict:
     """Return a reservation projection without exposing room screen credentials."""
     view = {

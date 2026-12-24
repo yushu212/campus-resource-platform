@@ -22,8 +22,10 @@ from sqlalchemy.orm import Session
 
 from campus_app.clock import now_local
 from campus_app.contracts.actions import (
+    M1ReservationInput,
     cancel_reservation,
     cancel_work_order,
+    check_reservation,
     create_classroom_application,
     create_reservation,
     create_work_order,
@@ -32,7 +34,6 @@ from campus_app.contracts.actions import (
 )
 from campus_app.domain import (
     find_room_conflict,
-    find_seat_conflict,
     new_id,
     room_hours_allow,
     validate_range,
@@ -57,10 +58,8 @@ from campus_app.rbac import can_access_room, has_permission
 from campus_app.schemas import (
     AgentActionPreviewInput,
     ClassroomApplicationInput,
-    ReservationInput,
     WorkOrderInput,
 )
-from campus_app.settings import setting_int
 
 GUARDRAIL_NOTICE = "此操作尚未写入业务数据，请向用户原样展示摘要并取得明确同意后再确认执行。"
 
@@ -224,26 +223,10 @@ def preview_agent_action(
         if not has_permission(db, user, "reservation:create"):
             raise HTTPException(403, "当前账号没有预约座位的权限")
         try:
-            command = ReservationInput.model_validate(payload)
+            command = M1ReservationInput.model_validate(payload)
         except ValidationError as error:
-            raise HTTPException(422, error.errors()) from error
-        start = command.start_at
-        end = start + timedelta(hours=command.duration_hours)
-        validate_range(start, end)
-        maximum_hours = setting_int(db, "max_booking_hours")
-        if command.duration_hours > maximum_hours:
-            raise HTTPException(422, f"当前系统每次最多可预约 {maximum_hours} 小时")
-        seat = db.scalar(select(Seat).where(Seat.id == command.seat_id, Seat.active.is_(True)))
-        if seat is None:
-            raise HTTPException(404, "没有找到该座位")
-        room = db.get(Room, seat.room_id)
-        if room is None or not room.active or not room_hours_allow(room, start, end):
-            raise HTTPException(409, "该空间在此时段未开放")
-        if not can_access_room(db, user, room):
-            raise HTTPException(404, "没有找到该座位")
-        conflict = find_seat_conflict(db, seat, start, end)
-        if conflict:
-            raise HTTPException(409, {"message": conflict["reason"], "source": conflict})
+            raise HTTPException(422, error.errors(include_context=False)) from error
+        room, seat, start, end = check_reservation(db, user, command, for_update=False)
         summary = f"预约座位 {seat.label}（{room.name}），{start:%Y-%m-%d %H:%M} 至 {end:%H:%M}"
         normalized_payload = {
             "seat_id": seat.id,
@@ -256,7 +239,7 @@ def preview_agent_action(
         try:
             command = ClassroomApplicationInput.model_validate(payload)
         except ValidationError as error:
-            raise HTTPException(422, error.errors()) from error
+            raise HTTPException(422, error.errors(include_context=False)) from error
         validate_range(command.start_at, command.end_at)
         room = db.get(Room, command.room_id)
         if room is None or not room.active:
@@ -284,7 +267,7 @@ def preview_agent_action(
         try:
             command = WorkOrderInput.model_validate(payload)
         except ValidationError as error:
-            raise HTTPException(422, error.errors()) from error
+            raise HTTPException(422, error.errors(include_context=False)) from error
         if command.seat_id:
             seat = db.get(Seat, command.seat_id)
             room = db.get(Room, seat.room_id) if seat else None
@@ -438,7 +421,7 @@ def execute_agent_action(db: Session, user: User, pending: PendingAgentAction) -
         row = create_reservation(
             db,
             user,
-            ReservationInput.model_validate(pending.payload),
+            M1ReservationInput.model_validate(pending.payload),
             idempotency_key=f"agent-action:{pending.id}",
         )
         result = {"id": row.id, "seat_id": row.seat_id, "status": row.status}

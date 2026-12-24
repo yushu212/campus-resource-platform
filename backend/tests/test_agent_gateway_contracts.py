@@ -478,3 +478,26 @@ def test_browser_agent_confirmation_drawer_flow(system) -> None:
         assert len(rows) == 1
         assert rows[0].seat_id == "A02"
         assert rows[0].status == "confirmed"
+
+
+def test_preview_enforces_m1_user_overlap_and_advance_limit(system) -> None:
+    client, sessions = system
+    login(client, "student")
+    payload = {"seat_id": "A01", "start_at": future_start(), "duration_hours": 1}
+    booked = client.post("/api/v1/reservations", json=payload)
+    assert booked.status_code == 201
+    payload["seat_id"] = "A02"
+    preview = {"action_type": "reserve_seat", "payload": payload}
+    response = client.post("/api/v1/agent/actions/preview", json=preview)
+    assert response.status_code == 409
+    assert booked.json()["id"] in response.text
+    payload["start_at"] = (
+        (now_local() + timedelta(days=8))
+        .replace(hour=10, minute=0, second=0, microsecond=0)
+        .isoformat()
+    )
+    response = client.post("/api/v1/agent/actions/preview", json=preview)
+    assert response.status_code == 422
+    assert "提前" in response.text
+    with sessions() as db:
+        assert db.scalar(select(func.count()).select_from(PendingAgentAction)) == 0

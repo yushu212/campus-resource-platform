@@ -194,6 +194,57 @@ def search_available_seats(
     }
 
 
+def check_reservation(
+    db: Session, user: User, data: M1ReservationInput, *, for_update: bool
+) -> tuple[Room, Seat, datetime, datetime]:
+    """Validate the same live rules for a preview and a locked booking."""
+    current = current_m1_time()
+    start_at = data.start_at
+    end_at = start_at + timedelta(hours=data.duration_hours)
+    max_advance_days = setting_int(db, "max_advance_days")
+    validate_booking_window(start_at, end_at, current, max_advance_days)
+
+    maximum_hours = setting_int(db, "max_booking_hours")
+    if data.duration_hours > maximum_hours:
+        raise HTTPException(422, f"当前系统每次最多可预约 {maximum_hours} 小时")
+
+    if for_update:
+        room, seat = lock_seat(db, data.seat_id)
+    else:
+        seat = db.get(Seat, data.seat_id)
+        room = db.get(Room, seat.room_id) if seat else None
+    if seat is None or not seat.active:
+        raise HTTPException(404, "没有找到可预约的座位")
+    if room is None or not room.active:
+        raise HTTPException(409, "该座位所在空间当前未开放")
+    if not can_access_room(db, user, room):
+        raise HTTPException(404, "没有找到可预约的座位")
+    if not room_hours_allow(room, start_at, end_at):
+        raise HTTPException(422, f"该自习室开放时间为 {room.open_time}–{room.close_time}")
+
+    conflict_checker = shared_domain.find_seat_conflict
+    conflict = conflict_checker(db, seat, start_at, end_at)
+    if conflict:
+        raise HTTPException(409, {"message": conflict["reason"], "source": conflict})
+
+    user_overlap = find_user_overlapping_reservation(db, user.id, start_at, end_at)
+    if user_overlap is not None:
+        booked_label = user_overlap.seat.label if user_overlap.seat else user_overlap.seat_id
+        raise HTTPException(
+            409,
+            {
+                "message": f"您在该时段已有有效预约（座位 {booked_label}，单号 {user_overlap.id}），同一时段不可重复占座",
+                "source": {
+                    "module": "M1",
+                    "source_id": user_overlap.id,
+                    "reason": "同一学生重叠时段已有有效预约",
+                },
+            },
+        )
+
+    return room, seat, start_at, end_at
+
+
 def create_reservation(
     db: Session,
     user: User,
@@ -225,46 +276,7 @@ def create_reservation(
                 raise HTTPException(409, "该请求编号已用于其他预约内容")
             return previous
 
-    current = current_m1_time()
-    start_at = data.start_at
-    end_at = start_at + timedelta(hours=data.duration_hours)
-    max_advance_days = setting_int(db, "max_advance_days")
-    validate_booking_window(start_at, end_at, current, max_advance_days)
-
-    maximum_hours = setting_int(db, "max_booking_hours")
-    if data.duration_hours > maximum_hours:
-        raise HTTPException(422, f"当前系统每次最多可预约 {maximum_hours} 小时")
-
-    room, seat = lock_seat(db, data.seat_id)
-    if seat is None or not seat.active:
-        raise HTTPException(404, "没有找到可预约的座位")
-    if room is None or not room.active:
-        raise HTTPException(409, "该座位所在空间当前未开放")
-    if not can_access_room(db, user, room):
-        raise HTTPException(404, "没有找到可预约的座位")
-    if not room_hours_allow(room, start_at, end_at):
-        raise HTTPException(422, f"该自习室开放时间为 {room.open_time}–{room.close_time}")
-
-    conflict_checker = shared_domain.find_seat_conflict
-    conflict = conflict_checker(db, seat, start_at, end_at)
-    if conflict:
-        raise HTTPException(409, {"message": conflict["reason"], "source": conflict})
-
-    user_overlap = find_user_overlapping_reservation(db, user.id, start_at, end_at)
-    if user_overlap is not None:
-        booked_label = user_overlap.seat.label if user_overlap.seat else user_overlap.seat_id
-        raise HTTPException(
-            409,
-            {
-                "message": f"您在该时段已有有效预约（座位 {booked_label}，单号 {user_overlap.id}），同一时段不可重复占座",
-                "source": {
-                    "module": "M1",
-                    "source_id": user_overlap.id,
-                    "reason": "同一学生重叠时段已有有效预约",
-                },
-            },
-        )
-
+    _, seat, start_at, end_at = check_reservation(db, user, data, for_update=True)
     reservation = Reservation(
         id=new_reservation_id(),
         user_id=user.id,

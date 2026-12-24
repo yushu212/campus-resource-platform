@@ -31,7 +31,7 @@ from campus_app.domain import (
     write_audit,
 )
 from campus_app.models import ClassroomApplication, Notification, Reservation, User, WorkOrder
-from campus_app.modules.m1_seat.booking import expire_no_show
+from campus_app.modules.m1_seat.service import expire_no_show
 from campus_app.modules.m2_classroom.service import expire_application
 
 logger = logging.getLogger("campus.worker")

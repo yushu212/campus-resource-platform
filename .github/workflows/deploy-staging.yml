@@ -1,0 +1,35 @@
+name: Staging automatic deployment
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-staging:
+    runs-on: [self-hosted, campus-staging]
+    environment: staging
+    concurrency:
+      group: campus-staging-deploy
+      cancel-in-progress: false
+    env:
+      COMPOSE_PROJECT_NAME: campus-staging
+      APP_PORT: ${{ vars.STAGING_APP_PORT || vars.APP_PORT || '8100' }}
+      MAILPIT_UI_PORT: ${{ vars.STAGING_MAILPIT_PORT || '8125' }}
+      APP_SECRET: ${{ secrets.STAGING_APP_SECRET || secrets.APP_SECRET }}
+      POSTGRES_PASSWORD: ${{ secrets.STAGING_POSTGRES_PASSWORD || secrets.POSTGRES_PASSWORD }}
+      APP_REVISION: ${{ github.sha }}
+      SEED_DEMO_DATA: "true"
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Deploy the tested commit and check the running revision
+        shell: bash
+        run: |
+          test -n "$APP_SECRET" && test -n "$POSTGRES_PASSWORD" || exit 1
+          export COMPOSE_FILE=compose.yaml:compose.staging.yaml
+          docker compose up --build --detach --wait
+          docker compose exec -T api python -c 'import json, os, urllib.request; assert json.load(urllib.request.urlopen("http://127.0.0.1:8000/health"))["revision"] == os.environ["APP_REVISION"]'
+          curl -fsS --max-time 5 "http://127.0.0.1:$MAILPIT_UI_PORT/api/v1/info" >/dev/null

@@ -31,20 +31,6 @@ class TokenInput(BaseModel):
     label: str = Field(min_length=2, max_length=120)
 
 
-class ReservationInput(BaseModel):
-    """Seat and time range requested by a student."""
-
-    seat_id: str = Field(min_length=1, max_length=40)
-    start_at: datetime
-    duration_hours: int = Field(ge=1, le=24)
-
-
-class CheckInInput(BaseModel):
-    """One-time check-in code shown after reservation."""
-
-    code: str = Field(min_length=4, max_length=24)
-
-
 class ClassroomApplicationInput(BaseModel):
     """Room and time requested for a whole-classroom booking."""
 
