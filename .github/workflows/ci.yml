@@ -60,6 +60,9 @@ jobs:
           docker compose --project-name campus-ci down --volumes --remove-orphans
           docker compose --project-name campus-ci up --detach --build --wait
 
+      - name: Compare migrated PostgreSQL schema with the application models
+        run: docker compose --project-name campus-ci exec -T api .venv/bin/alembic -c backend/alembic.ini check
+
       - name: Test business behavior on PostgreSQL
         run: |
           docker compose --project-name campus-ci run --rm --no-deps api \
