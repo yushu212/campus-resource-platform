@@ -10,16 +10,15 @@ from sqlalchemy.orm import joinedload
 
 from campus_app.clock import now_local
 from campus_app.dependencies import CurrentUser, DbSession
-from campus_app.domain import cancel_reservation as cancel_owned_reservation
 from campus_app.domain import (
-    create_reservation,
-    expire_no_show,
     find_seat_conflict,
     protect_if_held,
     room_hours_allow,
     write_audit,
 )
 from campus_app.models import Reservation, Room, Seat
+from campus_app.modules.m1_seat.booking import cancel_reservation as cancel_owned_reservation
+from campus_app.modules.m1_seat.booking import create_reservation, expire_no_show
 from campus_app.rbac import has_permission
 from campus_app.schemas import CheckInInput, ReservationInput
 from campus_app.security import verify_daily_room_code

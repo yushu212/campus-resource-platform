@@ -22,6 +22,7 @@ from campus_app.models import (
     Seat,
     User,
 )
+from campus_app.modules.d_shared.locks import ensure_idle, lock_seat
 from campus_app.rbac import (
     PERMISSION_CATALOG,
     ROLE_DEFAULTS,
@@ -317,7 +318,10 @@ def admin_overview(db: DbSession, user: CurrentUser) -> dict:
         db.scalar(
             select(func.count())
             .select_from(Reservation)
-            .where(Reservation.status.in_(("confirmed", "checked_in")))
+            .where(
+                Reservation.status.in_(("confirmed", "checked_in")),
+                Reservation.end_at > now_local(),
+            )
         )
         or 0
     )
@@ -541,11 +545,14 @@ def change_room_active(room_id: str, data: ActiveInput, db: DbSession, user: Cur
     """Open or close a room in the resource directory."""
     if not has_permission(db, user, "resource:manage"):
         raise HTTPException(403, "只有管理员可以修改空间状态")
-    row = db.get(Room, room_id)
+    row = db.get(Room, room_id, with_for_update=True)
     if row is None:
         raise HTTPException(404, "没有找到该空间")
-    row.active = data.active
-    write_audit(db, user.id, "room.active_changed", "room", row.id, {"active": row.active})
+    if row.active != data.active:
+        if not data.active:
+            ensure_idle(db, room_id)
+        row.active = data.active
+        write_audit(db, user.id, "room.active_changed", "room", row.id, {"active": row.active})
     db.commit()
     return room_view(row)
 
@@ -555,16 +562,19 @@ def change_seat_active(seat_id: str, data: ActiveInput, db: DbSession, user: Cur
     """Open or close a seat without erasing its booking history."""
     if not has_permission(db, user, "resource:manage"):
         raise HTTPException(403, "只有管理员可以修改座位状态")
-    row = db.scalar(select(Seat).options(joinedload(Seat.room)).where(Seat.id == seat_id))
-    if row is None:
+    room, row = lock_seat(db, seat_id)
+    if room is None or row is None:
         raise HTTPException(404, "没有找到该座位")
-    row.active = data.active
-    write_audit(db, user.id, "seat.active_changed", "seat", row.id, {"active": row.active})
+    if row.active != data.active:
+        if not data.active:
+            ensure_idle(db, room.id, seat_id)
+        row.active = data.active
+        write_audit(db, user.id, "seat.active_changed", "seat", row.id, {"active": row.active})
     db.commit()
     return {
         "id": row.id,
         "room_id": row.room_id,
-        "room_name": row.room.name if row.room else "",
+        "room_name": room.name,
         "label": row.label,
         "active": row.active,
     }
@@ -596,4 +606,28 @@ def admin_audit(
             "created_at": row.created_at.isoformat(timespec="minutes"),
         }
         for row in rows
+    ]
+
+
+@router.get("/admin/resources")
+def admin_resources(db: DbSession, user: CurrentUser) -> list[dict]:
+    """Include disabled items here so an administrator can re-enable them."""
+    if not has_permission(db, user, "resource:manage"):
+        raise HTTPException(403, "没有空间管理权限")
+    from sqlalchemy.orm import selectinload
+
+    rooms = db.scalars(
+        select(Room).options(selectinload(Room.seats)).order_by(Room.area, Room.name, Room.id)
+    )
+    return [
+        {
+            "id": room.id,
+            "name": room.name,
+            "active": room.active,
+            "seats": [
+                {"id": s.id, "name": s.label, "active": s.active}
+                for s in sorted(room.seats, key=lambda seat: seat.id)
+            ],
+        }
+        for room in rooms
     ]

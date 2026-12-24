@@ -6,15 +6,15 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from sqlalchemy import select
 from sqlalchemy.orm import joinedload
 
+from campus_app.contracts.holds_client import acquire_classroom_hold, release_classroom_hold
 from campus_app.dependencies import CurrentUser, DbSession, request_credential
-from campus_app.domain import (
+from campus_app.models import ApprovalRecord, ClassroomApplication
+from campus_app.modules.m2_classroom.service import (
     cancel_classroom_application,
     create_classroom_application,
     decide_classroom_application,
 )
-from campus_app.models import ApprovalRecord, ClassroomApplication
 from campus_app.rbac import has_permission
-from campus_app.resource_client import acquire_classroom_hold
 from campus_app.schemas import ApprovalInput, ClassroomApplicationInput
 from campus_app.views import application_view
 
@@ -92,6 +92,7 @@ def decide_application(
 @router.post("/classroom-applications/{application_id}/cancel")
 def cancel_application(
     application_id: str,
+    request: Request,
     db: DbSession,
     user: CurrentUser,
 ) -> dict:
@@ -99,6 +100,9 @@ def cancel_application(
     row = db.get(ClassroomApplication, application_id, with_for_update=True)
     if row is None:
         raise HTTPException(404, "没有找到本人申请")
+    if row.status in {"approved", "cancelled"}:
+        db.rollback()
+        return release_classroom_hold(application_id, request_credential(request))
     cancel_classroom_application(db, user, row)
     db.commit()
     db.refresh(row)

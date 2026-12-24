@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from sqlalchemy import select
 
 from campus_app.clock import now_local
-from campus_app.dependencies import CurrentUser, DbSession
-from campus_app.domain import execute_agent_action, preview_agent_action, write_audit
+from campus_app.contracts.holds_client import release_classroom_hold
+from campus_app.dependencies import CurrentUser, DbSession, request_credential
+from campus_app.domain import write_audit
 from campus_app.models import PendingAgentAction
+from campus_app.modules.agent_gateway.actions import execute_agent_action, preview_agent_action
 from campus_app.schemas import AgentActionPreviewInput, AgentConfirmInput
 
 router = APIRouter(prefix="/api/v1/agent", tags=["可选 Agent · 操作确认"])
@@ -37,6 +39,7 @@ def preview_action(
 def confirm_action(
     action_id: str,
     data: AgentConfirmInput,
+    request: Request,
     db: DbSession,
     user: CurrentUser,
 ) -> dict:
@@ -52,6 +55,15 @@ def confirm_action(
             write_audit(db, user.id, "agent_action.cancelled", "agent_action", row.id)
             db.commit()
         return {"id": row.id, "status": row.status, "message": "操作已取消"}
+    if row.action_type == "cancel_classroom_application" and row.status == "pending":
+        application_id = row.payload["application_id"]
+        db.rollback()
+        cancelled = release_classroom_hold(application_id, request_credential(request), action_id)
+        return {
+            "id": action_id,
+            "status": "executed",
+            "result": {"id": application_id, "status": cancelled["status"]},
+        }
     result = execute_agent_action(db, user, row)
     db.commit()
     return {"id": row.id, "status": row.status, "result": result}

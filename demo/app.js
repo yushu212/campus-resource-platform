@@ -1,4 +1,9 @@
 import { filterOrders, deadline, updateTimers } from './js/m3-repair.js';
+import { api, jsonOptions, escapeHtml } from './js/api-client.js';
+import { bindAdmin } from './js/d-admin.js';
+import { bindRecords as bindClassrooms } from './js/m2-classroom.js';
+import { bindRecords as bindHistory } from './js/m1-history.js';
+
 (() => {
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -32,12 +37,6 @@ import { filterOrders, deadline, updateTimers } from './js/m3-repair.js';
     return permissions.includes('*') || permissions.includes(permission);
   }
 
-  function escapeHtml(value) {
-    return String(value ?? '').replace(/[&<>"']/g, (character) => ({
-      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-    })[character]);
-  }
-
   function showToast(message) {
     const element = $('#toast');
     element.textContent = message;
@@ -49,32 +48,6 @@ import { filterOrders, deadline, updateTimers } from './js/m3-repair.js';
   function showMessage(message = '') {
     $('#page-message').textContent = message;
     if (message) showToast(message);
-  }
-
-  async function api(path, options = {}) {
-    const headers = new Headers(options.headers || {});
-    if (options.body !== undefined && !headers.has('content-type')) {
-      headers.set('content-type', 'application/json');
-    }
-    const response = await fetch(path, { credentials: 'same-origin', ...options, headers });
-    if (response.status === 204) return null;
-    const text = await response.text();
-    let payload = null;
-    if (text) {
-      try { payload = JSON.parse(text); } catch { payload = text; }
-    }
-    if (!response.ok) {
-      const detail = payload?.detail;
-      const message = typeof detail === 'string'
-        ? detail
-        : (detail?.message || (detail ? JSON.stringify(detail) : `请求失败（${response.status}）`));
-      throw new Error(message);
-    }
-    return payload;
-  }
-
-  function jsonOptions(method, body) {
-    return { method, body: JSON.stringify(body) };
   }
 
   function localDate(date) {
@@ -114,6 +87,11 @@ import { filterOrders, deadline, updateTimers } from './js/m3-repair.js';
   function button(label, action, id, extra = '', danger = false) {
     return `<button class="small-button ${danger ? 'danger' : ''}" type="button" data-action="${escapeHtml(action)}" data-id="${escapeHtml(id)}" ${extra}>${escapeHtml(label)}</button>`;
   }
+
+  const common = { $, getUser: () => currentUser, hasPermission, button, recordCard, emptyState };
+  const refreshApplications = bindClassrooms(common);
+  const refreshReservations = bindHistory({ ...common, timeRange });
+  const adminPanel = bindAdmin({ loadDirectory, refreshAdmin, showMessage });
 
   function setPage(page) {
     $$('.content-panel').forEach((panel) => { panel.hidden = panel.dataset.page !== page; });
@@ -243,31 +221,6 @@ import { filterOrders, deadline, updateTimers } from './js/m3-repair.js';
     }).join('');
   }
 
-  async function refreshReservations() {
-    try {
-      const rows = await api('/api/v1/reservations');
-      const active = rows.filter((row) => ['confirmed', 'checked_in'].includes(row.status)).length;
-      $('#reservation-list').innerHTML = rows.length ? rows.map((row) => {
-        let actions = '';
-        if (row.status === 'confirmed') {
-          actions = button('签到地点', 'room-info', row.id)
-            + button('输入屏幕今日码', 'check-in', row.id)
-            + button('取消预约', 'cancel-reservation', row.id, '', true);
-        }
-        if (hasPermission('reservation:create') && row.user_id === currentUser.id) actions += button('再次预约原座', 'reuse-reservation', row.id);
-        const meta = `${escapeHtml(row.id)} · ${escapeHtml(row.seat_id)} · ${escapeHtml(row.room_name)}`;
-        return recordCard({
-          title: `座位 ${row.seat_label} · ${timeRange(row.start_at, row.end_at)}`,
-          meta,
-          middle: `${row.duration_hours} 小时${row.violation ? ' · 违约记录' : ''}`,
-          status: row.status,
-          actions,
-        });
-      }).join('') : emptyState('还没有预约记录。');
-      if ($('#booking-count')) $('#booking-count').textContent = String(active);
-    } catch (error) { $('#reservation-list').innerHTML = emptyState(error.message); }
-  }
-
   async function createReservation(seatId) {
     const response = await api('/api/v1/reservations', {
       ...jsonOptions('POST', {
@@ -279,38 +232,6 @@ import { filterOrders, deadline, updateTimers } from './js/m3-repair.js';
     });
     showMessage(`预约已创建：${seatId}。签到时请使用预约所在自习室屏幕上的当日动态码。`);
     await Promise.all([refreshSeatSearch(), refreshReservations(), refreshNotifications()]);
-  }
-
-  async function refreshApplications(container = '#classroom-list', pendingOnly = false) {
-    if (!currentUser) return;
-    try {
-      const rows = await api('/api/v1/classroom-applications');
-      const visible = pendingOnly ? rows.filter((row) => row.status === 'pending') : rows;
-      $(container).innerHTML = visible.length ? visible.map((row) => {
-        let actions = '';
-        if ((hasPermission('classroom:manage_all')
-          || (row.applicant_id === currentUser.id && hasPermission('classroom:cancel_own')))
-          && (row.status === 'pending' || row.status === 'approved')) {
-          actions += button('取消申请', 'cancel-application', row.id, '', true);
-        }
-        const stageAllowed = hasPermission('classroom:approve:any')
-          || hasPermission(`classroom:approve:${row.current_stage}`);
-        if (pendingOnly && row.status === 'pending' && hasPermission('classroom:approve') && stageAllowed) {
-          actions += button('通过', 'approve-application', row.id)
-            + button('驳回', 'reject-application', row.id, '', true);
-        }
-        const approvals = row.approvals.map((item) =>
-          `第${item.stage}级${item.decision === 'approve' ? '通过' : '驳回'}（${escapeHtml(item.approver_name)}）`,
-        ).join('；') || '等待审批';
-        return recordCard({
-          title: `${row.room_name} · ${timeRange(row.start_at, row.end_at)}`,
-          meta: `${escapeHtml(row.id)} · 申请人 ${escapeHtml(row.applicant_name)} · ${escapeHtml(row.purpose)}`,
-          middle: approvals,
-          status: row.status,
-          actions,
-        });
-      }).join('') : emptyState(pendingOnly ? '当前没有待审批申请。' : '还没有教室申请记录。');
-    } catch (error) { $(container).innerHTML = emptyState(error.message); }
   }
 
   async function refreshWorkOrders(container = '#work-order-list') {
@@ -383,6 +304,7 @@ import { filterOrders, deadline, updateTimers } from './js/m3-repair.js';
     $('#seat-form').hidden = !canManageResources;
     $('#screen-token-form').hidden = !canManageResources;
     $('#settings-form').hidden = !canConfigure;
+    adminPanel.refresh(canReadMetrics, canManageResources);
     $('#admin-metrics').hidden = !canReadMetrics;
     $('#admin-grid').hidden = ![canManageUsers, canManageResources, canConfigure].some(Boolean);
     const hideSection = (selector, visible) => {
@@ -557,6 +479,7 @@ import { filterOrders, deadline, updateTimers } from './js/m3-repair.js';
   $('#logout-button').addEventListener('click', async () => {
     try { await api('/api/v1/auth/logout', { method: 'POST' }); } catch { /* Clear the local view either way. */ }
     currentUser = null;
+    adminPanel.reset();
     $('#app-view').hidden = true;
     $('#header-user').hidden = true;
     $('#login-view').hidden = false;
@@ -596,7 +519,7 @@ import { filterOrders, deadline, updateTimers } from './js/m3-repair.js';
       await Promise.all([refreshApplications(), refreshNotifications()]);
     } catch (error) { showMessage(error.message); }
   });
-  $('#refresh-classrooms').addEventListener('click', refreshApplications);
+  $('#refresh-classrooms').addEventListener('click', () => refreshApplications());
 
   $('#work-order-form').addEventListener('submit', async (event) => {
     event.preventDefault();

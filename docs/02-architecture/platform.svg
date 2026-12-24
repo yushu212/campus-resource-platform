@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1140" height="678" viewBox="0 0 1140 678" role="img" aria-labelledby="title desc">
+<title id="title">知栖校园资源服务平台 · 系统架构与六人分工</title>
+<desc id="desc">浏览器与可选插件经主服务访问各业务包。M2 与 M3 通过 HTTP 请求独立的 D 资源服务。应用、资源服务和后台任务共用数据库。</desc>
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path fill="#587568" d="M0 0L6 3 0 6Z"/></marker></defs>
+<style>text{font-family:'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif;fill:#183e34;font-size:16px}.bold{font-size:19px;font-weight:650}.note{font-size:15px;fill:#455e56}.label{font-size:15px;font-weight:bold;fill:#8b5524}.light{fill:white}.title{font-size:25px;font-weight:bold}</style>
+<rect width="1140" height="678" rx="20" fill="#f4f7f4"/>
+<text x="32" y="45" text-anchor="start" class="title">知栖  /  系统架构与六人分工</text>
+<text x="1108" y="44" text-anchor="end" class="note">浏览器只访问公开 API     ·     资源服务限内部网络</text>
+<rect x="32" y="68" width="326" height="48" rx="12" fill="#ffffff" stroke="#c6d9ce"/>
+<text x="195.0" y="98" text-anchor="middle" class="bold">签到屏幕   ·   A</text>
+<path d="M195.0 116v25" stroke="#587568" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<rect x="374" y="68" width="390" height="48" rx="12" fill="#ffffff" stroke="#c6d9ce"/>
+<text x="569.0" y="98" text-anchor="middle" class="bold">学生、审批、维修与管理页面   ·   A–D</text>
+<path d="M569.0 116v25" stroke="#587568" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<rect x="780" y="68" width="328" height="48" rx="12" fill="#ffffff" stroke="#c6d9ce"/>
+<text x="944.0" y="98" text-anchor="middle" class="bold">可选 DSH 插件   ·   F</text>
+<path d="M944.0 116v25" stroke="#587568" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<rect x="32" y="145" width="1076" height="51" rx="12" fill="#245343" stroke="#245343"/>
+<text x="570" y="177" text-anchor="middle" class="bold light">FastAPI 主服务   ·   8000     /     公开接口  /api/v1     ·     会话认证与服务端鉴权</text>
+<path d="M134 196v21" stroke="#587568" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<rect x="32" y="221" width="204" height="111" rx="12" fill="#fff" stroke="#c6d9ce"/>
+<text x="134" y="253" text-anchor="middle" class="bold">A   座位预约</text>
+<text x="134" y="283" text-anchor="middle" class="note">M1 · 搜索与签到</text>
+<text x="134" y="308" text-anchor="middle" class="note">个人预约与违约</text>
+<path d="M352 196v21" stroke="#587568" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<rect x="250" y="221" width="204" height="111" rx="12" fill="#fff" stroke="#c6d9ce"/>
+<text x="352" y="253" text-anchor="middle" class="bold">B   教室申请</text>
+<text x="352" y="283" text-anchor="middle" class="note">M2 · 两级审批</text>
+<text x="352" y="308" text-anchor="middle" class="note">终审锁室与取消</text>
+<path d="M570 196v21" stroke="#587568" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<rect x="468" y="221" width="204" height="111" rx="12" fill="#fff" stroke="#c6d9ce"/>
+<text x="570" y="253" text-anchor="middle" class="bold">C   物业报修</text>
+<text x="570" y="283" text-anchor="middle" class="note">M3 · 工单与验收</text>
+<text x="570" y="308" text-anchor="middle" class="note">维修下架与免责</text>
+<path d="M788 196v21" stroke="#587568" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<rect x="686" y="221" width="204" height="111" rx="12" fill="#e0efe5" stroke="#c6d9ce"/>
+<text x="788" y="253" text-anchor="middle" class="bold">D   公共服务</text>
+<text x="788" y="283" text-anchor="middle" class="note">角色权限与空间目录</text>
+<text x="788" y="308" text-anchor="middle" class="note">行锁与预约利用率</text>
+<path d="M1006 196v21" stroke="#587568" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<rect x="904" y="221" width="204" height="111" rx="12" fill="#fff" stroke="#c6d9ce"/>
+<text x="1006" y="253" text-anchor="middle" class="bold">F   Agent 网关</text>
+<text x="1006" y="283" text-anchor="middle" class="note">动作预览与确认</text>
+<text x="1006" y="308" text-anchor="middle" class="note">执行时复核权限</text>
+<path d="M352 332v62" stroke="#587568" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<path d="M570 332v62" stroke="#587568" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<text x="461" y="357" text-anchor="middle" class="label">HTTP PUT / DELETE</text>
+<text x="461" y="379" text-anchor="middle" class="label">/internal/v1/holds</text>
+<rect x="250" y="398" width="422" height="101" rx="12" fill="#fff2dd" stroke="#e2c28e"/>
+<text x="461" y="430" text-anchor="middle" class="bold">D   独立资源服务   ·   8001</text>
+<text x="461" y="458" text-anchor="middle" class="note">m2/{申请号}    ·    m3/{工单号}</text>
+<text x="461" y="482" text-anchor="middle" class="note">重新鉴权，原子写入状态、来源占用与通知</text>
+<rect x="32" y="398" width="204" height="101" rx="12" fill="#ffffff" stroke="#c6d9ce"/>
+<text x="134" y="429" text-anchor="middle" class="bold">占用查询</text>
+<text x="134" y="458" text-anchor="middle" class="note">M1 读预约及占用</text>
+<text x="134" y="482" text-anchor="middle" class="note">返回模块与来源单号</text>
+<path d="M134 332v62" stroke="#587568" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<rect x="686" y="398" width="422" height="101" rx="12" fill="#ffffff" stroke="#c6d9ce"/>
+<text x="897" y="430" text-anchor="middle" class="bold">E   后台任务与投递</text>
+<text x="897" y="458" text-anchor="middle" class="note">提醒、未签到释放、审批超时、工单升级</text>
+<text x="897" y="482" text-anchor="middle" class="note">站内通知与 SMTP 邮件</text>
+<path d="M134 499v31" stroke="#587568" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<path d="M461 499v31" stroke="#587568" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<path d="M897 499v31" stroke="#587568" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+<rect x="32" y="534" width="1076" height="62" rx="12" fill="#e0efe5" stroke="#c6d9ce"/>
+<text x="570" y="572" text-anchor="middle" class="bold">共享存储    /    SQLite 或 PostgreSQL     ·     Reservation 个人预约     ·     ResourceHold 跨模块占用</text>
+<text x="570" y="640" text-anchor="middle" class="bold">E   数据库迁移与交付     ·     Alembic 版本迁移     /     GitHub Actions 自动检查     /     生产发布需单独审批</text>
+</svg>

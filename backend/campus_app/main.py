@@ -10,6 +10,7 @@ from sqlalchemy import text
 
 from campus_app.config import APP_ENV, APP_REVISION, APP_SECRET, PROJECT_ROOT, SEED_DEMO_DATA
 from campus_app.db import engine
+from campus_app.modules.d_shared import analytics
 from campus_app.routers import agent, auth, m1, m2, m3, shared
 from campus_app.seed import seed_demo_data
 
@@ -36,7 +37,15 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-for route_group in (auth.router, m1.router, m2.router, m3.router, shared.router, agent.router):
+for route_group in (
+    auth.router,
+    m1.router,
+    m2.router,
+    m3.router,
+    shared.router,
+    agent.router,
+    analytics.router,
+):
     app.include_router(route_group)
 
 
