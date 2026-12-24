@@ -36,4 +36,4 @@
 | 可选 Agent 误操作 | 预览后确认，执行时重新验证权限与业务条件 | 是否做自然语言层、DSH 插件安装、澄清评估均待投票 |
 | 数据隐私 | 演示账号和记录均为虚构数据；屏幕令牌限制在单一房间 | 确认访问日志、邮箱和预约记录的保留期及删除方式 |
 
-更详细的伦理风险见 `docs/ethics.md`；任务书逐条状态见 `docs/requirements.md`。
+更详细的伦理风险见 `docs/04-delivery-and-ethics/ethics.md`；任务书逐条状态见 `docs/01-requirements/requirements.md`。

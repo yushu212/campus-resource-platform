@@ -1,5 +1,7 @@
 # 项目启动评审：讲稿、演示和问答
 
+> 启动阶段存档。当前分工见 [ADR-001](../02-architecture/ADR-001.md)，最新公共层验收见 [D 验收记录](D-验收.md)。
+
 **建议总时长：18–20 分钟**（汇报约 14–15 分钟，老师提问 3–5 分钟）。日期：2026-11-05。任务书是需求依据；以下分工和 D 归属均为提议，等全组在会上确认。
 
 ## 讲述顺序
@@ -25,7 +27,7 @@
 
 ### 代码结构
 
-“代码分成几处：`backend/campus_app/routers/` 是 M1、M2、M3 和公共接口；`backend/campus_app/domain.py` 放多个页面共用的业务规则；`backend/migrations/` 管数据库版本；`backend/tests/` 测试预约、审批、报修和跨模块占用；`demo/` 是网页和房间签到屏幕；`docs/requirements.md` 把任务书要求和实现、验证方式对应起来。”
+“代码分成几处：`backend/campus_app/routers/` 是 M1、M2、M3 和公共接口；`backend/campus_app/domain.py` 放多个页面共用的业务规则；`backend/migrations/` 管数据库版本；`backend/tests/` 测试预约、审批、报修和跨模块占用；`demo/` 是网页和房间签到屏幕；`docs/01-requirements/requirements.md` 把任务书要求和实现、验证方式对应起来。”
 
 ### 展示业务规则
 
@@ -63,7 +65,7 @@
 
 **问：任务书里的内容分别对应哪里？**
 
-答：“`docs/requirements.md` 逐条对应 M1、M2、M3、D 和工程要求；`docs/architecture.md` 解释模块与数据流；代码目录和测试入口写在 README 和本讲稿里。未确定的规则仍列为待讨论。”
+答：“`docs/01-requirements/requirements.md` 逐条对应 M1、M2、M3、D 和工程要求；`docs/02-architecture/architecture.md` 解释模块与数据流；代码目录和测试入口写在 README 和本讲稿里。未确定的规则仍列为待讨论。”
 
 **问：为什么 PR 提议把 D 资源能力拆成独立进程？**
 
