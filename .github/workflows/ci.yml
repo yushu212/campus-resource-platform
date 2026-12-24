@@ -37,10 +37,14 @@ jobs:
           uv run playwright install --with-deps chromium
           uv run pytest -q
 
-      - name: Check the optional DSH bundle source
+      - name: Check optional DSH bundle, contracts, and install script
         run: |
           node --check optional-agent/dsh-campus-resource/index.js
+          node --check optional-agent/dsh-campus-resource/tools.js
+          node --check optional-agent/dsh-campus-resource/smoke-check.mjs
+          node --test optional-agent/dsh-campus-resource/contract.test.mjs
           npm pack --dry-run ./optional-agent/dsh-campus-resource
+          bash optional-agent/dsh-campus-resource/install-dsh-plugin.sh --dry-run
 
       - name: Replay migrations from an empty database
         run: uv run alembic -c backend/alembic.ini upgrade head
@@ -59,6 +63,9 @@ jobs:
 
       - name: Exercise the running test environment
         run: python3 scripts/smoke_check.py
+
+      - name: Exercise optional DSH plugin contract against running test environment
+        run: node optional-agent/dsh-campus-resource/smoke-check.mjs
 
       - name: Show service logs after failure
         if: failure()
