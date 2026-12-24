@@ -1,5 +1,6 @@
 """M3-01 and INT-01: exercise actual HTTP, persistence and the scheduler."""
 
+import os
 from datetime import timedelta
 
 import pytest
@@ -58,6 +59,7 @@ def test_protection_and_retry(system, whole_room):
             ("neighbor", "A02", 5),
             ("later", "A01", 120),
             ("past", "A01", -65),
+            ("using", "A01", -56),
             ("outside", "C201-01", 5),
         ]:
             start = now + timedelta(minutes=minutes)
@@ -69,7 +71,7 @@ def test_protection_and_retry(system, whole_room):
                     start_at=start,
                     end_at=start + timedelta(hours=1),
                     duration_hours=1,
-                    status="checked_in" if sid == "past" else "confirmed",
+                    status="checked_in" if sid in {"past", "using"} else "confirmed",
                 )
             )
     order = report(client, **({"room_id": "LIB-1"} if whole_room else {"seat_id": "A01"}))
@@ -83,6 +85,7 @@ def test_protection_and_retry(system, whole_room):
         )
         assert db.get(Reservation, "outside").status == "confirmed"
         assert db.get(Reservation, "past").status == "checked_in"
+        assert db.get(Reservation, "using").status == "maintenance_cancel"
         assert db.get(Reservation, "later").status == "confirmed"
         assert (
             len(db.scalars(select(ResourceHold).where(ResourceHold.source_id == order["id"])).all())
@@ -97,6 +100,12 @@ def test_protection_and_retry(system, whole_room):
             == order["id"]
         )
     assert client.post(path + "/resolve").status_code == 200
+    worker.process_due_events(now + timedelta(minutes=104))
+    with sessions() as db:
+        assert db.get(Reservation, "later").status == "confirmed"
+    worker.process_due_events(now + timedelta(minutes=105))
+    with sessions() as db:
+        assert db.get(Reservation, "later").status == "maintenance_cancel"
     worker.process_due_events(now + timedelta(minutes=136))
     with sessions() as db:
         for rid in ("near", "later"):
@@ -128,3 +137,47 @@ def test_network_failure_no_local_fallback(system, monkeypatch):
     assert client.post(path + "/accept").status_code == 503
     with sessions() as db:
         assert db.scalars(select(ResourceHold)).one().active
+
+
+@pytest.mark.skipif(os.getenv("RUN_BROWSER_TESTS") != "1", reason="enable with Chromium")
+def test_m3_browser(system):
+    from playwright.sync_api import expect, sync_playwright
+
+    from .conftest import serve_http
+
+    client, _ = system
+    with serve_http(client.app) as url, sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH"))
+
+        def sign_in(user):
+            page = browser.new_page(timezone_id="Asia/Shanghai")
+            page.set_default_timeout(8000)
+            page.goto(url)
+            page.fill("#username", user)
+            page.fill("#password", "demo-pass-123")
+            page.click("#login-form button[type=submit]")
+            return page
+
+        student = sign_in("student")
+        student.click('[data-action="report-seat"][data-id="A02"]')
+        expect(student.locator("#fault-target")).to_have_value("seat:A02")
+        student.select_option("#fault-severity", "urgent")
+        student.fill("#fault-title", "Power failure")
+        student.fill("#fault-description", "The socket is broken.")
+        student.click("#work-order-form button")
+        orders = student.locator("#work-order-list")
+        expect(orders).to_contain_text("剩余")
+        student.select_option("#page-repairs .repair-filters select:nth-child(2)", "low")
+        expect(orders).to_contain_text("没有符合条件")
+        student.select_option("#page-repairs .repair-filters select:nth-child(2)", "urgent")
+        expect(orders).to_contain_text("Power failure")
+        repair = sign_in("repair")
+        repair.click('#main-nav [data-page="operations"]')
+        desk = repair.locator("#repair-desk-list")
+        for action in ["assign-self", "start-repair", "resolve-repair"]:
+            desk.locator(f'[data-action="{action}"]').click()
+        expect(desk).to_contain_text("待验收")
+        student.click("#refresh-work-orders")
+        orders.locator('[data-action="accept-repair"]').click()
+        expect(orders).to_contain_text("已验收")
+        browser.close()
