@@ -15,6 +15,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -198,6 +199,16 @@ class ResourceHold(Base):
 
     __tablename__ = "resource_holds"
     __table_args__ = (
+        Index(
+            "uq_hold_active_source_target",
+            "module",
+            "source_id",
+            "resource_type",
+            "resource_id",
+            unique=True,
+            sqlite_where=text("active IS 1"),
+            postgresql_where=text("active IS TRUE"),
+        ),
         Index("ix_hold_window", "resource_type", "resource_id", "start_at", "end_at", "active"),
     )
 
