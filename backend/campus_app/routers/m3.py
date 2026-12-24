@@ -6,16 +6,15 @@ from fastapi import APIRouter, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.orm import joinedload
 
+from campus_app.contracts.holds_client import change_repair_hold
 from campus_app.dependencies import CurrentUser, DbSession, request_credential
 from campus_app.domain import (
-    cancel_work_order,
-    create_work_order,
     notify,
     write_audit,
 )
 from campus_app.models import User, WorkOrder
+from campus_app.modules.m3_maintenance.service import cancel_work_order, create_work_order
 from campus_app.rbac import has_permission
-from campus_app.resource_client import change_repair_hold
 from campus_app.schemas import AssignWorkOrderInput, WorkOrderInput, WorkOrderRatingInput
 from campus_app.views import work_order_view
 

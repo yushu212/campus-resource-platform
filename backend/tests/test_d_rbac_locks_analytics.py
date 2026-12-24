@@ -191,3 +191,24 @@ def test_d_dashboard_browser(system):
         page.set_viewport_size({"width": 390, "height": 844})
         assert page.locator("#analytics").evaluate("el=>el.scrollWidth <= el.clientWidth+1")
         browser.close()
+
+
+def test_d_disable_protects_approved_room_and_empty_capacity(system):
+    client, _ = system
+    aid = approve(client)
+    login(client, "admin")
+    for scope in ["rooms/C201", "seats/C201-01"]:
+        assert (
+            client.patch("/api/v1/admin/" + scope + "/active", json={"active": False}).status_code
+            == 409
+        )
+    assert client.post(f"/api/v1/classroom-applications/{aid}/cancel").status_code == 200
+    for seat in ["C201-01", "C201-02", "C201-03"]:
+        assert (
+            client.patch(f"/api/v1/admin/seats/{seat}/active", json={"active": False}).status_code
+            == 200
+        )
+    result = client.get("/api/v1/admin/analytics?room_id=C201").json()
+    assert result["summary"]["utilization_pct"] is None
+    assert result["summary"]["available_minutes"] == 0
+    assert result["rooms"][0]["seats"] == 0

@@ -7,13 +7,14 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from campus_app.clock import now_local
+from campus_app.contracts.types import M3_PATH
 from campus_app.dependencies import CurrentUser, DbSession
 from campus_app.domain import notify, protect_window, write_audit
 from campus_app.models import ResourceHold, Room, Seat, User, WorkOrder
 from campus_app.rbac import has_permission
 from campus_app.views import work_order_view
 
-router = APIRouter(prefix="/internal/v1/holds/m3")
+router = APIRouter(prefix=M3_PATH)
 
 
 def start_work_order(db: Session, user: User, work_order: WorkOrder) -> WorkOrder:

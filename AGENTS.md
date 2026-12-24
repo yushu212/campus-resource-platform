@@ -41,3 +41,10 @@ uv run ruff format --check backend
 uv run pytest -q
 DATABASE_URL=sqlite:////tmp/campus-migration-check.db uv run alembic -c backend/alembic.ini upgrade head
 ```
+
+## D 公共层与跨模块依赖（INT-01）
+
+- M1、M2、M3 和 Agent 分包维护。业务包不得通过绝对导入、相对导入或别名调用其他业务包的内部服务。公共操作经 contracts 或 D 提供的公共函数复用。
+- 路由不得直接写 ResourceHold。M2 终审及已批准取消、M3 开工及验收须释放本地事务后经 contracts/holds_client.py 调独立资源服务。调用失败须提示刷新，禁止本地补写。新增内部契约要同时更新 API 手册、鉴权和断网重试测试。
+- PostgreSQL 对需要同时锁房间与座位的操作先锁房间再锁座位，锁后复核启用状态。SQLite 写请求保留 BEGIN IMMEDIATE。停用不能使未结束的有效预约失去可用资源。
+- 修改模块边界时运行 uv run pytest -q backend/tests/test_arch_boundaries.py 和真实 HTTP 行为用例。AST 检查只验证静态依赖，不能代替功能验收。
