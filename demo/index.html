@@ -6,6 +6,7 @@
     <meta name="theme-color" content="#f6f7f4">
     <title>知栖 · 校园资源服务平台</title>
     <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/d-admin.css">
     <script type="module" src="/app.js"></script>
   </head>
   <body>
@@ -110,6 +111,26 @@
         <section id="page-admin" class="content-panel" data-page="admin" hidden>
           <div class="section-title"><div><p class="eyebrow">D · SHARED SERVICES</p><h2>系统管理</h2></div><button id="refresh-admin" class="quiet-button" type="button">刷新资料</button></div>
           <div id="admin-metrics" class="metric-grid"></div>
+          <section id="analytics" aria-labelledby="analytics-title" hidden>
+            <div class="usage-head">
+              <h3 id="analytics-title">预约利用率</h3>
+              <div class="usage-controls">
+                <input type="date" id="analytics-date" aria-label="统计日期">
+                <select id="analytics-room" aria-label="统计空间"><option value="">全部空间</option></select>
+              </div>
+            </div>
+            <div id="analytics-result" aria-live="polite"></div>
+            <p class="usage-note">按当前启用的座位与开放时间计算，扣除维修时段。整室申请通过后计入预约，统计不代表实际到场。</p>
+          </section>
+          <details id="resource-switch" hidden>
+            <summary>空间与座位启停</summary>
+            <div class="usage-controls">
+              <select id="resource-room" aria-label="管理空间"></select>
+              <select id="resource-seat" aria-label="管理座位"></select>
+              <button id="resource-toggle" type="button" class="quiet-button">修改状态</button>
+            </div>
+            <p class="usage-note">停用会从预约目录隐藏该资源。仍有有效预约时请先协调改期，突发故障请报修。</p>
+          </details>
           <div id="admin-grid" class="admin-grid">
             <form id="room-form" class="compact-form"><h3>新增空间</h3><label>编号<input id="new-room-id" required></label><label>名称<input id="new-room-name" required></label><label>区域<input id="new-room-area" required></label><label>类型<select id="new-room-type"><option value="study">自习空间</option><option value="classroom">教室</option></select></label><label>开放范围<select id="new-room-scope"><option value="campus">全校开放</option><option value="department">院系专属</option></select></label><label>所属院系<input id="new-room-department" placeholder="专属空间填写院系"></label><div class="two-fields"><label>开放<input id="new-room-open" type="time" value="07:00" required></label><label>关闭<input id="new-room-close" type="time" value="22:00" required></label></div><label>座位数<input id="new-room-capacity" type="number" min="1" value="20" required></label><button class="primary-button" type="submit">创建空间</button></form>
             <form id="hours-form" class="compact-form"><h3>修改开放时间</h3><label>房间<select id="hours-room" required></select></label><div class="two-fields"><label>开放<input id="hours-open" type="time" required></label><label>关闭<input id="hours-close" type="time" required></label></div><p>已确认的安排保留，新预约和待终审申请按新时间校验。</p><button class="primary-button" type="submit">保存开放时间</button></form>

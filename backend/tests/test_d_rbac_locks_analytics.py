@@ -73,6 +73,7 @@ def test_d_analytics_capacity_by_seat_minutes(system):
     login(client, "student")
     url = "/api/v1/admin/analytics?date=" + future_start()[:10]
     assert client.get(url).status_code == 403
+    assert client.get("/api/v1/admin/resources").status_code == 403
     assert (
         client.post(
             "/api/v1/reservations",
@@ -185,11 +186,20 @@ def test_d_dashboard_browser(system):
         page.fill("#password", "demo-pass-123")
         page.click("#login-form button[type=submit]")
         page.click('#main-nav [data-page="admin"]')
+        expect(page.locator("#analytics-result strong")).to_be_visible()
         page.locator("#analytics-date").fill(future_start()[:10])
         page.locator("#analytics-room").select_option("C201")
         expect(page.locator("#analytics-result")).to_contain_text("14.29%")
         page.set_viewport_size({"width": 390, "height": 844})
         assert page.locator("#analytics").evaluate("el=>el.scrollWidth <= el.clientWidth+1")
+        page.on("dialog", lambda dialog: dialog.accept())
+        page.click("#resource-switch summary")
+        page.select_option("#resource-room", "LIB-1")
+        page.select_option("#resource-seat", "A02")
+        page.click("#resource-toggle")
+        expect(page.locator("#resource-toggle")).to_have_text("启用座位")
+        page.click("#resource-toggle")
+        expect(page.locator("#resource-toggle")).to_have_text("停用座位")
         browser.close()
 
 
@@ -212,3 +222,34 @@ def test_d_disable_protects_approved_room_and_empty_capacity(system):
     assert result["summary"]["utilization_pct"] is None
     assert result["summary"]["available_minutes"] == 0
     assert result["rooms"][0]["seats"] == 0
+
+
+def test_d_m2_contract_rechecks_identity_and_rejects_ended_slot(system, resource_url):
+    import httpx
+
+    from campus_app.models import ClassroomApplication
+
+    client, sessions = system
+    aid = pending_final(client)
+    url = f"{resource_url}/internal/v1/holds/m2/{aid}"
+    with httpx.Client(trust_env=False) as wire:
+        assert wire.put(url, json={}).status_code == 401
+        assert wire.delete(url).status_code == 401
+        assert (
+            wire.put(
+                url,
+                json={},
+                headers={"Authorization": "Bearer " + client.cookies["campus_session"]},
+            ).status_code
+            == 403
+        )
+        with sessions.begin() as db:
+            row = db.get(ClassroomApplication, aid)
+            row.start_at -= timedelta(days=3)
+            row.end_at -= timedelta(days=3)
+        login(client, "approver2")
+        headers = {"Authorization": "Bearer " + client.cookies["campus_session"]}
+        assert wire.put(url, json={}, headers=headers).status_code == 409
+        with sessions() as db:
+            assert db.get(ClassroomApplication, aid).status == "pending"
+            assert db.scalar(select(ResourceHold).where(ResourceHold.source_id == aid)) is None
