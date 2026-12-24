@@ -8,7 +8,9 @@ from alembic.config import Config
 from sqlalchemy import create_engine, select, text
 from sqlalchemy.exc import IntegrityError
 
-from campus_app.models import ResourceHold
+from campus_app.models import AuditEvent, ResourceHold
+
+from .conftest import login
 
 
 def migration_config(url):
@@ -75,3 +77,27 @@ def test_upgrade_preserves_and_reports_conflicting_active_holds(database_url):
             assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "a1f7c3d9e201"
     finally:
         engine.dispose()
+
+
+def test_entity_timeline_pagination_resolves_tied_times(system):
+    client, sessions = system
+    time = datetime(2026, 12, 24, 10)
+    with sessions.begin() as db:
+        for kind, entity, action, stamp in [
+            ("seat", "A01", "seat.created", time),
+            ("room", "A01", "room.updated", time),
+            ("seat", "A02", "seat.created", time),
+            ("seat", "A01", "seat.disabled", time),
+            ("seat", "A01", "seat.enabled", time + timedelta(minutes=1)),
+        ]:
+            db.add(AuditEvent(entity_type=kind, entity_id=entity, action=action, created_at=stamp))
+    login(client, "admin")
+    actions = []
+    for offset in [0, 2]:
+        page = client.get(
+            "/api/v1/admin/audit",
+            params={"entity_type": "seat", "entity_id": "A01", "limit": 2, "offset": offset},
+        )
+        assert page.status_code == 200
+        actions.extend(row["action"] for row in page.json())
+    assert actions == ["seat.enabled", "seat.disabled", "seat.created"]

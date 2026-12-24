@@ -285,6 +285,9 @@ class AuditEvent(Base):
     """A business-action record for accountability and troubleshooting."""
 
     __tablename__ = "audit_events"
+    __table_args__ = (
+        Index("ix_audit_entity_timeline", "entity_type", "entity_id", "created_at", "id"),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     actor_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True, index=True)
