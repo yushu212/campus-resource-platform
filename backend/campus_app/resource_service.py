@@ -1,15 +1,19 @@
-"""Private HTTP endpoint used by M2 to acquire a D room hold."""
+"""Private HTTP endpoint used by M2/M3 to acquire a D room hold."""
 
 from fastapi import FastAPI, HTTPException
 
 from campus_app.dependencies import CurrentUser, DbSession
 from campus_app.domain import decide_classroom_application
 from campus_app.models import ClassroomApplication
+from campus_app.modules.m3_maintenance.holds import router as maintenance_router
 from campus_app.rbac import has_permission
 from campus_app.schemas import FinalApprovalInput
 from campus_app.views import application_view
 
 app = FastAPI(title="校园空间占用服务", docs_url=None, redoc_url=None)
+
+
+app.include_router(maintenance_router)
 
 
 @app.get("/health")

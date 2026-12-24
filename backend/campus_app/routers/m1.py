@@ -15,6 +15,7 @@ from campus_app.domain import (
     create_reservation,
     expire_no_show,
     find_seat_conflict,
+    protect_if_held,
     room_hours_allow,
     write_audit,
 )
@@ -154,6 +155,9 @@ def check_in(
         raise HTTPException(403, "签到码不正确，请核对预约房间屏幕上的今日编码")
     if now < row.start_at:
         raise HTTPException(409, f"预约开始时间为 {row.start_at:%H:%M}，请到时再签到")
+    if protect_if_held(db, row, now):
+        db.commit()
+        raise HTTPException(409, "维修中，预约已免责取消，请换座")
     if expire_no_show(db, row, now):
         db.commit()
         raise HTTPException(409, "签到时间已过，预约已按违约规则释放")
