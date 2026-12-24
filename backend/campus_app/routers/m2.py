@@ -8,15 +8,22 @@ from sqlalchemy.orm import joinedload
 
 from campus_app.contracts.holds_client import acquire_classroom_hold, release_classroom_hold
 from campus_app.dependencies import CurrentUser, DbSession, request_credential
-from campus_app.models import ApprovalRecord, ClassroomApplication
+from campus_app.models import ApprovalRecord, ClassroomApplication, ViolationAppeal
 from campus_app.modules.m2_classroom.service import (
     cancel_classroom_application,
     create_classroom_application,
+    create_violation_appeal,
     decide_classroom_application,
+    decide_violation_appeal,
 )
 from campus_app.rbac import has_permission
-from campus_app.schemas import ApprovalInput, ClassroomApplicationInput
-from campus_app.views import application_view
+from campus_app.schemas import (
+    ApprovalInput,
+    ClassroomApplicationInput,
+    ViolationAppealDecisionInput,
+    ViolationAppealInput,
+)
+from campus_app.views import application_view, violation_appeal_view
 
 router = APIRouter(prefix="/api/v1", tags=["M2 · 整教室预约审批"])
 
@@ -107,3 +114,44 @@ def cancel_application(
     db.commit()
     db.refresh(row)
     return application_view(row)
+
+
+@router.get("/violation-appeals")
+def list_violation_appeals(db: DbSession, user: CurrentUser) -> list[dict]:
+    if has_permission(db, user, "classroom:appeal_review"):
+        statement = select(ViolationAppeal).order_by(ViolationAppeal.created_at.desc())
+    elif has_permission(db, user, "reservation:appeal_own"):
+        statement = (
+            select(ViolationAppeal)
+            .where(ViolationAppeal.user_id == user.id)
+            .order_by(ViolationAppeal.created_at.desc())
+        )
+    else:
+        raise HTTPException(403, "当前账号没有查看违约申诉的权限")
+    return [violation_appeal_view(row) for row in db.scalars(statement).all()]
+
+
+@router.post("/reservations/{reservation_id}/violation-appeals", status_code=201)
+def submit_violation_appeal(
+    reservation_id: str, data: ViolationAppealInput, db: DbSession, user: CurrentUser
+) -> dict:
+    appeal = create_violation_appeal(db, user, reservation_id, data.reason)
+    db.commit()
+    db.refresh(appeal)
+    return violation_appeal_view(appeal)
+
+
+@router.post("/violation-appeals/{appeal_id}/decision")
+def review_violation_appeal(
+    appeal_id: str,
+    data: ViolationAppealDecisionInput,
+    db: DbSession,
+    user: CurrentUser,
+) -> dict:
+    appeal = db.get(ViolationAppeal, appeal_id, with_for_update=True)
+    if appeal is None:
+        raise HTTPException(404, "没有找到该违约申诉")
+    result = decide_violation_appeal(db, user, appeal, data.decision, data.comment)
+    db.commit()
+    db.refresh(result)
+    return violation_appeal_view(result)

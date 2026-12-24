@@ -85,11 +85,19 @@
             <label>教室<select id="classroom-room" required></select></label>
             <label>开始时间<input id="classroom-start" type="datetime-local" step="3600" required></label>
             <label>结束时间<input id="classroom-end" type="datetime-local" step="3600" required></label>
+            <label>参加人数<input id="classroom-attendees" type="number" min="1" max="1000" value="1" required></label>
             <label class="wide-field">申请用途<input id="classroom-purpose" minlength="5" maxlength="500" required placeholder="例如：社团活动或课程研讨"></label>
             <button class="primary-button" type="submit">提交审批申请</button>
           </form>
           <div class="subsection-heading"><h3>申请记录</h3><button id="refresh-classrooms" class="quiet-button" type="button">刷新</button></div>
           <div id="classroom-list" class="record-list"></div>
+          <div class="subsection-heading"><h3>违约记录申诉</h3></div>
+          <form id="violation-appeal-form" class="inline-form" hidden>
+            <label>违约预约<select id="appeal-reservation" required></select></label>
+            <label>申诉原因<input id="appeal-reason" minlength="5" maxlength="500" required></label>
+            <button class="primary-button" type="submit">提交申诉</button>
+          </form>
+          <div id="violation-appeal-list" class="record-list"></div>
         </section>
 
         <section id="page-repairs" class="content-panel" data-page="repairs" hidden>
@@ -109,6 +117,8 @@
           <div class="section-title"><div><p class="eyebrow">OPERATIONS</p><h2>审批与维修工作台</h2></div><button id="refresh-operations" class="quiet-button" type="button">刷新工作台</button></div>
           <div class="subsection-heading"><h3>待审批教室申请</h3></div>
           <div id="approval-list" class="record-list"></div>
+          <div class="subsection-heading"><h3>违约申诉复核</h3></div>
+          <div id="appeal-review-list" class="record-list"></div>
           <div class="subsection-heading"><h3>待处理报修工单</h3></div>
           <div id="repair-desk-list" class="record-list"></div>
         </section>

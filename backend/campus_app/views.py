@@ -10,6 +10,7 @@ from campus_app.models import (
     Room,
     Seat,
     User,
+    ViolationAppeal,
     WorkOrder,
 )
 from campus_app.modules.m3_maintenance.policy import EXEMPT, PUBLIC_EXEMPT
@@ -103,6 +104,7 @@ def application_view(application: ClassroomApplication) -> dict:
         "start_at": application.start_at.isoformat(timespec="minutes"),
         "end_at": application.end_at.isoformat(timespec="minutes"),
         "purpose": application.purpose,
+        "attendee_count": application.attendee_count,
         "status": application.status,
         "current_stage": application.current_stage,
         "timeout_at": application.timeout_at.isoformat(timespec="minutes"),
@@ -116,6 +118,24 @@ def application_view(application: ClassroomApplication) -> dict:
             }
             for decision in sorted(application.approvals, key=lambda item: item.stage)
         ],
+    }
+
+
+def violation_appeal_view(appeal: ViolationAppeal) -> dict:
+    """Return the appeal and its review result without exposing private user data."""
+    return {
+        "id": appeal.id,
+        "reservation_id": appeal.reservation_id,
+        "user_id": appeal.user_id,
+        "applicant_name": appeal.applicant.display_name if appeal.applicant else "",
+        "reason": appeal.reason,
+        "status": appeal.status,
+        "comment": appeal.comment,
+        "reviewer_name": appeal.reviewer.display_name if appeal.reviewer else "",
+        "created_at": appeal.created_at.isoformat(timespec="minutes"),
+        "reviewed_at": appeal.reviewed_at.isoformat(timespec="minutes")
+        if appeal.reviewed_at
+        else None,
     }
 
 
