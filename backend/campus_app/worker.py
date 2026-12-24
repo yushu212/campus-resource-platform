@@ -25,7 +25,13 @@ from campus_app.config import (
     SMTP_USERNAME,
 )
 from campus_app.db import SessionLocal, begin_sqlite_write
-from campus_app.domain import expire_application, expire_no_show, notify, write_audit
+from campus_app.domain import (
+    expire_application,
+    expire_no_show,
+    notify,
+    protect_if_held,
+    write_audit,
+)
 from campus_app.models import ClassroomApplication, Notification, Reservation, User, WorkOrder
 
 logger = logging.getLogger("campus.worker")
@@ -53,6 +59,8 @@ def process_due_events(now: datetime | None = None) -> dict[str, int]:
             .with_for_update(skip_locked=True)
         ).all()
         for row in reservations:
+            if protect_if_held(db, row, current):
+                continue
             if current >= row.start_at - timedelta(minutes=15) and current < row.start_at:
                 before_key = f"reservation:{row.id}:reminder-before"
                 added = db.scalar(
@@ -103,11 +111,13 @@ def process_due_events(now: datetime | None = None) -> dict[str, int]:
                 result["expired_applications"] += 1
 
         overdue = db.scalars(
-            select(WorkOrder).where(
+            select(WorkOrder)
+            .where(
                 WorkOrder.status.in_(("submitted", "assigned", "in_repair")),
                 WorkOrder.due_at <= current,
                 WorkOrder.escalation_sent.is_(False),
             )
+            .with_for_update(skip_locked=True)
         ).all()
         admins = db.scalars(select(User).where(User.role == "admin", User.active.is_(True))).all()
         for work_order in overdue:
@@ -118,7 +128,7 @@ def process_due_events(now: datetime | None = None) -> dict[str, int]:
                     admin.id,
                     "escalation",
                     "物业工单超时升级",
-                    f"工单 {work_order.id} 已超过处理时限，请跟进。",
+                    f"工单 {work_order.id}（{work_order.severity}，截止 {work_order.due_at:%m-%d %H:%M}）已超时，请跟进。",
                     work_order.id,
                     f"work-order:{work_order.id}:escalation:{admin.id}",
                 )

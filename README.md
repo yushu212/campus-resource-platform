@@ -33,7 +33,7 @@ uv run uvicorn campus_app.main:app --app-dir backend --reload
 
 浏览器打开 <http://127.0.0.1:8000>。开发环境默认使用 `data/campus.db`，并在完成数据库迁移后写入虚构演示数据。演示账号密码均为 `demo2026`：`student`、`approver1`、`approver2`、`repair`、`admin`。接口说明见 `/api/docs`。
 
-M2 终审需要 D 资源服务。另开一个终端，使用与主服务相同的数据库，在本机回环地址启动：
+M2 终审、M3 开始维修与验收需要 D 资源服务。另开一个终端，使用与主服务相同的数据库，在本机回环地址启动：
 
 ```sh
 uv run uvicorn campus_app.resource_service:app --app-dir backend --host 127.0.0.1 --port 8001
