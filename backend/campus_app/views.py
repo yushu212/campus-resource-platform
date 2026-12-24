@@ -68,14 +68,19 @@ def reservation_view(reservation: Reservation) -> dict:
 
 def seat_view(seat: Seat, blocked_by: dict | None) -> dict:
     """Return a seat and the module/source that currently blocks it."""
+    from campus_app.modules.m1_seat.service import normalize_seat_power_type, power_type_label
+
     room = seat.room
+    ptype = normalize_seat_power_type(seat)
     return {
         "id": seat.id,
         "label": seat.label,
         "room_id": seat.room_id,
         "room_name": room.name if room else "",
         "area": room.area if room else "",
-        "has_power": seat.has_power,
+        "has_power": ptype != "none",
+        "power_type": ptype,
+        "power_label": power_type_label(ptype),
         "accessible": seat.accessible,
         "available": blocked_by is None,
         "blocked_by": blocked_by,

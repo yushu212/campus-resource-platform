@@ -43,6 +43,8 @@ def seed_demo_data() -> None:
                 )
         if db.get(AppSetting, "max_booking_hours") is None:
             db.add(AppSetting(key="max_booking_hours", value=4))
+        if db.get(AppSetting, "max_advance_days") is None:
+            db.add(AppSetting(key="max_advance_days", value=7))
         db.flush()
         if db.scalar(select(User.id).limit(1)):
             db.commit()
@@ -120,7 +122,9 @@ def seed_demo_data() -> None:
                 id=f"A{number:02d}",
                 room_id=library.id,
                 label=f"A{number:02d}",
-                has_power=number % 2 == 0,
+                power_type=(
+                    "fixed" if number % 3 == 0 else ("track" if number % 2 == 0 else "none")
+                ),
                 accessible=number in {1, 12},
             )
             for number in range(1, 13)
@@ -130,7 +134,9 @@ def seed_demo_data() -> None:
                 id=f"C201-{number:02d}",
                 room_id=classroom.id,
                 label=f"C201-{number:02d}",
-                has_power=number % 3 != 0,
+                power_type=(
+                    "track" if number % 4 == 0 else ("fixed" if number % 3 != 0 else "none")
+                ),
             )
             for number in range(1, 21)
         ]

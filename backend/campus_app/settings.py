@@ -6,7 +6,10 @@ from sqlalchemy.orm import Session
 
 from campus_app.models import AppSetting
 
-DEFAULT_SETTINGS = {"max_booking_hours": 4}
+DEFAULT_SETTINGS = {
+    "max_booking_hours": 4,
+    "max_advance_days": 7,
+}
 
 
 def setting_int(db: Session, key: str) -> int:

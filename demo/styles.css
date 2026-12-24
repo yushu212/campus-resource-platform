@@ -72,7 +72,11 @@ input:focus, select:focus, textarea:focus { border-color: #8ea995; box-shadow: 0
 .section-title .eyebrow { margin-bottom: 5px; }
 .panel-hint, .muted { color: #849088; font-size: 10px; }
 .form-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; align-items: end; }
-.search-grid { grid-template-columns: 1.05fr .9fr .7fr 1.15fr auto auto; }
+.search-grid { grid-template-columns: 1fr .85fr .7fr 1.05fr 1fr auto auto; }
+.qr-checkin-banner { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 16px; padding: 12px 15px; border: 1px solid #cfe0d4; border-radius: 8px; background: #f2f8f4; }
+.qr-banner-text strong { display: block; color: var(--green-dark); font-size: 12px; }
+.qr-banner-text span { display: block; margin-top: 3px; color: #566b5d; font-size: 10px; }
+.qr-banner-actions { display: flex; gap: 8px; flex-shrink: 0; }
 .form-grid .wide-field { grid-column: span 2; }
 .check-label { display: inline-flex; flex-direction: row; align-items: center; gap: 7px; min-height: 40px; white-space: nowrap; }
 .check-label input { width: 15px; min-height: 15px; margin: 0; accent-color: var(--green); }
