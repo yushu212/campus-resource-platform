@@ -62,6 +62,7 @@ def start_work_order(db: Session, user: User, work_order: WorkOrder) -> WorkOrde
 
 def release_work_order_holds(db: Session, work_order_id: str) -> None:
     """Release every active M3 hold made by a ticket after acceptance."""
+    released_at = now_local()
     for hold in db.scalars(
         select(ResourceHold).where(
             ResourceHold.module == "M3",
@@ -69,8 +70,8 @@ def release_work_order_holds(db: Session, work_order_id: str) -> None:
             ResourceHold.active.is_(True),
         )
     ):
-        protect_window(db, hold, now_local())
-        hold.active = False
+        protect_window(db, hold, released_at)
+        hold.release(released_at)
 
 
 def load(db, order_id):

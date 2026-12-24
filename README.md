@@ -4,7 +4,7 @@
 
 **同一间教室，谁能用、为什么不能用、什么时候重新开放？** 知栖把个人订座、整室审批和物业维修放在同一张资源目录上。学生查座时可以看到占用来自哪张单，管理人员能追溯每次变更。
 
-[仓库目录](docs/02-architecture/仓库目录说明.md)　·　[全部文档](docs/README.md)　·　[六个实现难点与 AI 纠偏](docs/03-ai-collaboration/ai-steering-and-pitfalls.md)　·　[答辩提纲](deliverables/答辩提纲.md)　·　[运行项目](#本地运行)
+[仓库目录](docs/02-architecture/仓库目录说明.md)　·　[数据库变更记录](backend/migrations/README.md)　·　[全部文档](docs/README.md)　·　[六个实现难点与 AI 纠偏](docs/03-ai-collaboration/ai-steering-and-pitfalls.md)　·　[答辩提纲](deliverables/答辩提纲.md)　·　[运行项目](#本地运行)
 
 [![知栖架构与六人分工，点击查看大图](docs/02-architecture/platform.svg)](docs/02-architecture/platform.svg)
 

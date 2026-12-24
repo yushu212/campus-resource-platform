@@ -51,16 +51,25 @@ def test_d_release_is_remote_authorized_and_retryable(system, monkeypatch, agent
         patch.setattr(config, "RESOURCE_SERVICE_URL", "http://127.0.0.1:1")
         assert client.post(url, json=body).status_code == 503
     assert all(s["blocked_by"]["source_id"] == aid for s in room_seats(client))
+    query = select(ResourceHold).where(ResourceHold.source_id == aid)
+    with sessions() as db:
+        original = db.scalars(query).one()
+        assert original.active and original.released_at is None
+        scheduled_end = original.end_at
+    release_times = []
     for _ in range(2):
         reply = client.post(url, json=body)
         assert reply.status_code == 200, reply.text
         data = reply.json()
         assert (data["result"] if agent else data)["status"] == "cancelled"
+        with sessions() as db:
+            hold = db.scalars(query).one()
+            assert not hold.active and hold.end_at == scheduled_end
+            assert hold.released_at is not None
+            release_times.append(hold.released_at)
+    assert release_times[0] == release_times[1]
     assert all(s["available"] for s in room_seats(client))
     with sessions() as db:
-        assert (
-            not db.scalars(select(ResourceHold).where(ResourceHold.source_id == aid)).one().active
-        )
         assert db.scalars(
             select(AuditEvent).where(
                 AuditEvent.action == "classroom_application.cancelled", AuditEvent.entity_id == aid

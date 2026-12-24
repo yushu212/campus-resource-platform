@@ -36,7 +36,9 @@ def check_single_head(database_url: str) -> str:
 
 
 def verify_empty_replay(database_url: str) -> None:
-    command.upgrade(make_config(database_url), "head")
+    cfg = make_config(database_url)
+    command.upgrade(cfg, "head")
+    command.check(cfg)
     engine = create_engine(database_url)
     try:
         tables = set(inspect(engine).get_table_names())
@@ -107,6 +109,7 @@ def verify_data_preserving_upgrade(database_url: str) -> None:
         engine.dispose()
 
     command.upgrade(cfg, "head")
+    command.check(cfg)
 
     engine = create_engine(database_url)
     try:
@@ -148,7 +151,7 @@ def main() -> int:
         print(f"[OK] Single Alembic head verified: {head}")
 
         verify_empty_replay(empty_sqlite)
-        print("[OK] SQLite empty database replay succeeded")
+        print("[OK] SQLite empty replay and model comparison succeeded")
 
         verify_data_preserving_upgrade(legacy_sqlite)
         print("[OK] SQLite data-preserving upgrade (initial -> head) succeeded")

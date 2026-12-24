@@ -48,6 +48,7 @@ def acquire_m2(db: Session, application: ClassroomApplication) -> Room:
 
 
 def release_m2(db: Session, application: ClassroomApplication) -> None:
+    released_at = now_local()
     for hold in db.scalars(
         select(ResourceHold).where(
             ResourceHold.module == "M2",
@@ -55,4 +56,4 @@ def release_m2(db: Session, application: ClassroomApplication) -> None:
             ResourceHold.active.is_(True),
         )
     ):
-        hold.active = False
+        hold.release(released_at)

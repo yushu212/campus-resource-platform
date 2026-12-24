@@ -15,6 +15,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -198,6 +199,16 @@ class ResourceHold(Base):
 
     __tablename__ = "resource_holds"
     __table_args__ = (
+        Index(
+            "uq_hold_active_source_target",
+            "module",
+            "source_id",
+            "resource_type",
+            "resource_id",
+            unique=True,
+            sqlite_where=text("active IS 1"),
+            postgresql_where=text("active IS TRUE"),
+        ),
         Index("ix_hold_window", "resource_type", "resource_id", "start_at", "end_at", "active"),
     )
 
@@ -211,6 +222,13 @@ class ResourceHold(Base):
     reason: Mapped[str] = mapped_column(String(200))
     active: Mapped[bool] = mapped_column(Boolean, default=True, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now_local)
+    released_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+    def release(self, when: datetime) -> None:
+        """Keep the first successful release time, including on repeated requests."""
+        if self.active:
+            self.active = False
+            self.released_at = when
 
 
 class WorkOrder(Base):
@@ -267,6 +285,9 @@ class AuditEvent(Base):
     """A business-action record for accountability and troubleshooting."""
 
     __tablename__ = "audit_events"
+    __table_args__ = (
+        Index("ix_audit_entity_timeline", "entity_type", "entity_id", "created_at", "id"),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     actor_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True, index=True)
