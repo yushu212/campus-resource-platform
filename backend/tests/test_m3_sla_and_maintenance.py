@@ -1,0 +1,130 @@
+"""M3-01 and INT-01: exercise actual HTTP, persistence and the scheduler."""
+
+from datetime import timedelta
+
+import pytest
+from sqlalchemy import select
+
+from campus_app import config, worker
+from campus_app.clock import now_local
+from campus_app.models import AuditEvent, Notification, Reservation, ResourceHold, WorkOrder
+
+from .conftest import login
+
+
+def report(client, severity="normal", **target):
+    reply = client.post(
+        "/api/v1/work-orders",
+        json={
+            "title": "Power socket broken",
+            "description": "The socket is sparking.",
+            "severity": severity,
+            **target,
+        },
+    )
+    assert reply.status_code == 201, reply.text
+    return reply.json()
+
+
+def assign(client, order):
+    login(client, "repair")
+    path = "/api/v1/work-orders/" + order["id"]
+    assert client.post(path + "/assign", json={"assignee_id": 5}).status_code == 200
+    return path
+
+
+def test_sla_deadlines_and_escalation(system):
+    client, sessions = system
+    login(client, "student")
+    for severity, hours in [("low", 48), ("normal", 24), ("high", 8), ("urgent", 2)]:
+        order = report(client, severity, seat_id="A01")
+        with sessions() as db:
+            row = db.get(WorkOrder, order["id"])
+            assert row.due_at - row.created_at == timedelta(hours=hours)
+            due = row.due_at
+    assert worker.process_due_events(due - timedelta(seconds=1))["escalations"] == 0
+    assert worker.process_due_events(due)["escalations"] == 1
+    assert worker.process_due_events(due)["escalations"] == 0
+
+
+@pytest.mark.parametrize("whole_room", [False, True])
+def test_protection_and_retry(system, whole_room):
+    client, sessions = system
+    login(client, "student")
+    now = now_local()
+    with sessions.begin() as db:
+        for sid, seat, minutes in [
+            ("near", "A01", 5),
+            ("neighbor", "A02", 5),
+            ("later", "A01", 120),
+            ("past", "A01", -65),
+            ("outside", "C201-01", 5),
+        ]:
+            start = now + timedelta(minutes=minutes)
+            db.add(
+                Reservation(
+                    id=sid,
+                    user_id=1,
+                    seat_id=seat,
+                    start_at=start,
+                    end_at=start + timedelta(hours=1),
+                    duration_hours=1,
+                    status="checked_in" if sid == "past" else "confirmed",
+                )
+            )
+    order = report(client, **({"room_id": "LIB-1"} if whole_room else {"seat_id": "A01"}))
+    path = assign(client, order)
+    for _ in range(2):
+        assert client.post(path + "/start").status_code == 200
+    with sessions() as db:
+        assert db.get(Reservation, "near").status == "maintenance_cancel"
+        assert db.get(Reservation, "neighbor").status == (
+            "maintenance_cancel" if whole_room else "confirmed"
+        )
+        assert db.get(Reservation, "outside").status == "confirmed"
+        assert db.get(Reservation, "past").status == "checked_in"
+        assert db.get(Reservation, "later").status == "confirmed"
+        assert (
+            len(db.scalars(select(ResourceHold).where(ResourceHold.source_id == order["id"])).all())
+            == 1
+        )
+        notice = db.scalars(select(Notification).where(Notification.related_id == "near")).one()
+        assert "换座" in notice.message and notice.user_id == 1
+        assert (
+            db.scalars(select(AuditEvent).where(AuditEvent.entity_id == "near"))
+            .one()
+            .details["source_id"]
+            == order["id"]
+        )
+    assert client.post(path + "/resolve").status_code == 200
+    worker.process_due_events(now + timedelta(minutes=136))
+    with sessions() as db:
+        for rid in ("near", "later"):
+            row = db.get(Reservation, rid)
+            assert row.status == "maintenance_cancel" and not row.violation
+    login(client, "student")
+    statuses = {r["id"]: r["status"] for r in client.get("/api/v1/reservations").json()}
+    assert statuses["near"] == "cancelled_by_maintenance"
+    for _ in range(2):
+        assert client.post(path + "/accept").status_code == 200
+    assert client.post(path + "/rating", json={"rating": 5}).status_code == 200
+    assert client.post(path + "/rating", json={"rating": 1}).status_code == 409
+
+
+def test_network_failure_no_local_fallback(system, monkeypatch):
+    client, sessions = system
+    login(client, "student")
+    path = assign(client, report(client, seat_id="A01"))
+    login(client, "student")
+    assert client.post(path + "/start").status_code == 403
+    login(client, "repair")
+    with monkeypatch.context() as m:
+        m.setattr(config, "RESOURCE_SERVICE_URL", "http://127.0.0.1:1")
+        assert client.post(path + "/start").status_code == 503
+    assert client.post(path + "/start").status_code == 200
+    assert client.post(path + "/resolve").status_code == 200
+    login(client, "student")
+    monkeypatch.setattr(config, "RESOURCE_SERVICE_URL", "http://127.0.0.1:1")
+    assert client.post(path + "/accept").status_code == 503
+    with sessions() as db:
+        assert db.scalars(select(ResourceHold)).one().active
