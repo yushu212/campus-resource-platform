@@ -34,6 +34,6 @@
 | --- | --- | --- | --- | --- |
 | M1 · 成员 1 (A) | 注释掉同人重叠时段跨座校验或时间区间重叠判断 | `test_m1_seat_and_qr.py` | 待成员 1 实跑补充 | 待签收 |
 | M2 · 成员 2 (B) | 注释掉两级审批权限检查或信用违约门槛拦截 | `test_m2_threshold_and_appeals.py` | 待成员 2 实跑补充 | 待签收 |
-| M3 · 成员 3 (C) | 注释掉开工时 M1 既有预约被动免责取消分支 | `test_m3_sla_and_maintenance.py` | 待成员 3 实跑补充 | 待签收 |
+| M3 · 成员 3 (C) | 移除 `holds.py` 开始维修时的 `protect_window(db, hold, hold.start_at)` | `test_m3_sla_and_maintenance.py` | PR #6 已记录：单座与整室 `protection_and_retry` 均转红（原预约仍为 `confirmed` 而非 `maintenance_cancel`） | 待 C/A/D/E 联审签收 |
 | D 架构 · 成员 4 (D) | 在 `m1_seat` 中临时写一句跨包导入 `m2_classroom` 内部函数 | `test_arch_boundaries.py` | 待成员 4 实跑补充 | 待签收 |
 | D 交付 · 成员 5 (E) | 故意漏写通知唯一键或破坏 Alembic 迁移断言 | `test_d_worker_mail_migrations.py` | 待成员 5 实跑补充 | 待签收 |

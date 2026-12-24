@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from campus_app.clock import now_local
 from campus_app.models import (
     ClassroomApplication,
     Notification,
@@ -11,6 +12,7 @@ from campus_app.models import (
     User,
     WorkOrder,
 )
+from campus_app.modules.m3_maintenance.policy import EXEMPT, PUBLIC_EXEMPT
 
 
 def user_view(user: User) -> dict:
@@ -54,7 +56,7 @@ def reservation_view(reservation: Reservation) -> dict:
         "start_at": reservation.start_at.isoformat(timespec="minutes"),
         "end_at": reservation.end_at.isoformat(timespec="minutes"),
         "duration_hours": reservation.duration_hours,
-        "status": reservation.status,
+        "status": PUBLIC_EXEMPT if reservation.status == EXEMPT else reservation.status,
         "checked_in_at": reservation.checked_in_at.isoformat(timespec="minutes")
         if reservation.checked_in_at
         else None,
@@ -124,6 +126,7 @@ def work_order_view(work_order: WorkOrder) -> dict:
         "status": work_order.status,
         "assignee_id": work_order.assignee_id,
         "assignee_name": work_order.assignee.display_name if work_order.assignee else "",
+        "remaining_seconds": int((work_order.due_at - now_local()).total_seconds()),
         "due_at": work_order.due_at.isoformat(timespec="minutes"),
         "escalation_sent": work_order.escalation_sent,
         "rating": work_order.rating,

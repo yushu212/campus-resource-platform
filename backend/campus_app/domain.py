@@ -16,7 +16,6 @@ from campus_app.config import (
     CHECKIN_LATE_MINUTES,
     SMTP_FROM,
     SMTP_HOST,
-    WORK_ORDER_SLA_HOURS,
 )
 from campus_app.models import (
     ApiCredential,
@@ -32,6 +31,7 @@ from campus_app.models import (
     User,
     WorkOrder,
 )
+from campus_app.modules.m3_maintenance.policy import EXEMPT, PUBLIC_EXEMPT, SLA_HOURS
 from campus_app.rbac import can_access_room, has_permission
 from campus_app.schemas import (
     AgentActionPreviewInput,
@@ -94,6 +94,74 @@ def notify(
             email_queued_at=now_local() if recipient and SMTP_HOST and SMTP_FROM else None,
         )
     )
+
+
+def exempt(db, row, source):
+    row.status = EXEMPT
+    row.violation = False
+    write_audit(
+        db,
+        None,
+        "reservation." + PUBLIC_EXEMPT,
+        "reservation",
+        row.id,
+        {"module": "M3", "source_id": source},
+    )
+    notify(
+        db,
+        row.user_id,
+        "reservation",
+        "维修免责取消，请换座",
+        f"座位 {row.seat_id} 因维修（工单 {source}）无法使用，预约 {row.id} 已免责取消，不记违约，请换座重新预约。",
+        row.id,
+        f"reservation:{row.id}:maintenance",
+    )
+
+
+def protect_window(db, hold, current):
+    # Unknown completion time: act at the first reminder, not on all future bookings.
+    target = (
+        Reservation.seat_id == hold.resource_id
+        if hold.resource_type == "seat"
+        else Reservation.seat_id.in_(select(Seat.id).where(Seat.room_id == hold.resource_id))
+    )
+    for row in db.scalars(
+        select(Reservation)
+        .where(
+            target,
+            Reservation.status.in_(ACTIVE_RESERVATION_STATES),
+            Reservation.end_at > hold.start_at,
+            Reservation.start_at <= current + timedelta(minutes=15),
+        )
+        .order_by(Reservation.id)
+        .with_for_update()
+    ):
+        exempt(db, row, hold.source_id)
+
+
+def protect_if_held(db, row, current):
+    if row.status != "confirmed" or row.start_at > current + timedelta(minutes=15):
+        return False
+    source = db.scalar(
+        select(ResourceHold.source_id).where(
+            ResourceHold.active.is_(True),
+            ResourceHold.module == "M3",
+            ResourceHold.start_at < row.end_at,
+            ResourceHold.start_at <= current,
+            ((ResourceHold.resource_type == "seat") & (ResourceHold.resource_id == row.seat_id))
+            | (
+                (ResourceHold.resource_type == "room")
+                & (
+                    ResourceHold.resource_id
+                    == select(Seat.room_id).where(Seat.id == row.seat_id).scalar_subquery()
+                )
+            ),
+        )
+    )
+    if not source:
+        return False
+    exempt(db, row, source)
+    return True
 
 
 def validate_range(start_at: datetime, end_at: datetime | None = None) -> datetime:
@@ -300,7 +368,10 @@ def cancel_reservation(db: Session, user: User, reservation_id: str) -> Reservat
         raise HTTPException(404, "没有找到本人预约")
     if row.user_id == user.id and not has_permission(db, user, "reservation:cancel_own"):
         raise HTTPException(403, "当前账号没有取消预约的权限")
-    if expire_no_show(db, row, now_local()):
+    current = now_local()
+    if protect_if_held(db, row, current):
+        return row
+    if expire_no_show(db, row, current):
         db.commit()
         raise HTTPException(409, "签到期限已过，预约已释放并记录违约")
     if row.status != "confirmed":
@@ -508,6 +579,7 @@ def create_work_order(db: Session, user: User, data: WorkOrderInput) -> WorkOrde
         if not can_access_room(db, user, room):
             raise HTTPException(404, "没有找到可报修的房间")
         room_id = room.id
+    created = now_local()
     work_order = WorkOrder(
         id=new_id("WO"),
         reporter_id=user.id,
@@ -517,7 +589,8 @@ def create_work_order(db: Session, user: User, data: WorkOrderInput) -> WorkOrde
         description=data.description,
         severity=data.severity,
         status="submitted",
-        due_at=now_local() + timedelta(hours=WORK_ORDER_SLA_HOURS),
+        created_at=created,
+        due_at=created + timedelta(hours=SLA_HOURS[data.severity]),
     )
     db.add(work_order)
     write_audit(db, user.id, "work_order.created", "work_order", work_order.id)
@@ -534,61 +607,6 @@ def create_work_order(db: Session, user: User, data: WorkOrderInput) -> WorkOrde
             f"work-order:{work_order.id}:created:{repair_user.id}",
         )
     return work_order
-
-
-def start_work_order(db: Session, user: User, work_order: WorkOrder) -> WorkOrder:
-    """Mark a ticket in repair and place a source-traceable resource hold."""
-    if work_order.status != "assigned":
-        raise HTTPException(409, "工单必须先派单")
-    if not has_permission(db, user, "work_order:manage_all") and work_order.assignee_id != user.id:
-        raise HTTPException(403, "只有被派单的维修人员可以开始维修")
-    if work_order.seat_id:
-        target_type, target_id = "seat", work_order.seat_id
-        seat = db.get(Seat, work_order.seat_id)
-        if seat is None:
-            raise HTTPException(404, "报修座位资料不存在")
-        room_id = seat.room_id
-    else:
-        target_type, target_id = "room", work_order.room_id or ""
-        room_id = work_order.room_id
-    if room_id:
-        db.scalar(select(Room).where(Room.id == room_id).with_for_update())
-    db.add(
-        ResourceHold(
-            resource_type=target_type,
-            resource_id=target_id,
-            module="M3",
-            source_id=work_order.id,
-            start_at=now_local(),
-            end_at=datetime.max,
-            reason="物业工单维修中",
-            active=True,
-        )
-    )
-    work_order.status = "in_repair"
-    write_audit(db, user.id, "work_order.started", "work_order", work_order.id)
-    notify(
-        db,
-        work_order.reporter_id,
-        "work_order",
-        "工单已开始维修",
-        f"工单 {work_order.id} 正在维修；受影响资源暂不可预约。",
-        work_order.id,
-        f"work-order:{work_order.id}:started",
-    )
-    return work_order
-
-
-def release_work_order_holds(db: Session, work_order_id: str) -> None:
-    """Release every active M3 hold made by a ticket after acceptance."""
-    for hold in db.scalars(
-        select(ResourceHold).where(
-            ResourceHold.module == "M3",
-            ResourceHold.source_id == work_order_id,
-            ResourceHold.active.is_(True),
-        )
-    ):
-        hold.active = False
 
 
 def cancel_classroom_application(

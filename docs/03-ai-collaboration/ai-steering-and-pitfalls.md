@@ -2,7 +2,7 @@
 
 > **考核要求对照**（课程任务书第三节）：「理解和评估 AI 给出的候选方案，而非直接接受 AI 首次给出的方案；能说明 AI 生成代码的质量隐患与应对方式。」
 >
-> **统稿与诚实声明（遵循 `AGENTS.md`）**：本文由成员 6（代号 F）按项目分工计划书统一编排结构。其中**难点 6（成员 F）**已结合本分支实际代码审查、人工纠偏改动、自动化测试与变异验证如实填写；**难点 1–5** 保留既定的架构框架与仓库可核验的既有事实，具体人工审查签名、PR 链接与最终实测数据**留待对应负责人（成员 A–E）本人实跑验收后补充签收**，绝不代填或伪造他人贡献。
+> **统稿与诚实声明（遵循 `AGENTS.md`）**：本文由成员 6（代号 F）按项目分工计划书统一编排结构。其中**难点 4（成员 C，合入自 PR #6）**与**难点 6（成员 F）**已完整收录实测代码行为、方案取舍与变异验证证据；**难点 1、2、3、5** 保留既定框架与仓库可核验基线，具体人工审查签名、PR 链接与最终实测数据**留待对应负责人（成员 A/B/D/E）本人实跑验收后补充签收**，绝不代填或伪造他人贡献。
 
 ---
 
@@ -13,7 +13,7 @@
 | 难点 1 | 成员 4 (D) | 模块化边界与跨模块状态写回解耦 | 业务全塞单文件 `domain.py`；取消/维修退回本地直改 `ResourceHold` | `AGENTS.md` 硬约束 + AST 静态导入守护测试 `test_arch_boundaries.py` | 框架已建，待 D 补充实测签收 |
 | 难点 2 | 成员 1 (A) | 多维时间区间并发抢占与跨座位用户约束 | 乐观无锁 `SELECT` 后 `INSERT`；漏检「同一学生重叠时段跨座多占」 | 房间级悲观行锁 + 幂等键 + 半开区间双不变量 Spec 与并发抢座测试 | 框架已建，待 A 补充实测签收 |
 | 难点 3 | 成员 2 (B) | 跨进程 HTTP 事务防死锁与自动处罚伦理平衡 | 持 DB 写锁同步调 `resource_service` 致 SQLite 自锁；违约封禁无救济出口 | HTTP 调用前释放本地事务锁 + 信用门槛与违约申诉成对验收 | 框架已建，待 B 补充实测签收 |
-| 难点 4 | 成员 3 (C) | 突发空间维修下架与既有预约的被动冲突 | 仅加阻塞新查询的 `ResourceHold`，导致已约学生进不去门反被判未签到违约 | 人工定义 `cancelled_by_maintenance` 被动免责取消状态机与换座通知 | 框架已建，待 C 补充实测签收 |
+| **难点 4** | **成员 3 (C)** | **突发空间维修下架与既有预约的被动冲突** | **仅加阻塞新查询的 `ResourceHold`，导致已约学生进不去门反被判未签到违约** | **HTTP `/internal/v1/holds/m3/{id}` + 15 分钟换座保护窗口与 `cancelled_by_maintenance` 被动免责状态机** | **已合入 PR #6（含实测与变异证据，待 C/A/D/E 人工签收）** |
 | 难点 5 | 成员 5 (E) | 防 AI 生成“空壳假测试”与带数据 Schema 演进 | Mock 业务层或只断言 `status_code == 200`；多分支 Alembic 多头迁移 | 禁用业务层 Mock + 变异测试打红反向验收 + 双库真实迁移链验证 | 框架已建，待 E 补充实测签收 |
 | **难点 6** | **成员 6 (F)** | **自然语言业务 Agent 防幻觉瞎猜与防越权写库** | **后端直导 Python 函数绕过公开 API；模糊请求脑补默认时间/教室直接写库；取消未同步服务端** | **独立 Node 进程物理隔离 + Schema 级反问澄清护栏 + 两阶段 `preview→confirm` 与 RBAC 实时重验 + CI 真实 HTTP 冒烟** | **已完成代码纠偏、契约测试与变异实测** |
 
@@ -21,7 +21,7 @@
 
 ## 难点 1（成员 4 / 代号 D）：模块化边界与跨模块状态写回解耦
 
-- **当前仓库可核验基线**：初始 AI 草稿将 M1/M2/M3/D 全部逻辑写入单个 `backend/campus_app/domain.py`（841 行）；PR #1 已将 M2 终审改为经由 `resource_client.py` 调用独立进程 `resource_service.py`，但 M2 取消释放与 M3 维修上下架仍停留在主进程直写 `ResourceHold`。
+- **当前仓库可核验基线**：初始 AI 草稿将 M1/M2/M3/D 全部逻辑写入单个 `backend/campus_app/domain.py`；PR #1 已将 M2 终审改为经由 `resource_client.py` 调用独立进程 `resource_service.py`，PR #6 已将 M3 维修开工/验收也接入独立进程 `PUT/DELETE /internal/v1/holds/m3/{id}`，但 M2 取消释放与全包拆分尚待 D 统一收敛。
 - **计划的人工纠偏手段**：在 `AGENTS.md` 写明禁止跨包互引与直写 `ResourceHold`，并新增 `backend/tests/test_arch_boundaries.py` 通过 Python AST 扫描导入树，在 CI 自动拦截 AI 退化回单文件或越界私调。
 - **【待成员 4 本人补充并签收】**：
   - 实际重构 PR 编号与合并记录：`待补充`
@@ -52,14 +52,67 @@
 
 ---
 
-## 难点 4（成员 3 / 代号 C）：突发空间维修下架与既有预约的跨模块被动冲突
+## 难点 4（成员 3 / 代号 C）：突发维修怎样保护已经预约的学生【PR #6 收录】
 
-- **当前仓库可核验基线**：当前 `start_work_order` 仅插入一条 `module="M3"` 的 `ResourceHold`，能阻断后续新预约，但对维修前已存在的 `confirmed` 个人预约缺乏自动免责取消与换座通知联动（该风险已在 `docs/课程项目变更与验收报告.md` 讨论问题中标出）。
-- **计划的人工纠偏手段**：人工定义 `cancelled_by_maintenance` 状态分支，要求 AI 在 M3 维修开工的跨进程契约中原子扫描受影响预约、免责释放且发送换座邮件通知。
-- **【待成员 3 本人补充并签收】**：
-  - 实际功能与分级 SLA PR 记录：`待补充`
-  - 被动免责取消状态机测试证据：`待补充`
-  - 个人验收签名与日期：`待补充`
+成员 C ｜ M3-01、INT-01 ｜ 基于主线 `307e0d7` 的 AI 辅助草稿，待 C 阅读、A/D/E 联审。以下记录可复现的代码行为与方案取舍，不代表组员已经签收。
+
+### 先看一个反例
+
+学生预约 A01，10:00 开始。09:55 插座冒烟，维修人员开始维修。即使座位列表立刻显示「维修中」，学生的原预约仍可能处于 `confirmed`。后台 10:15 会把它当作未签到，记一次违约。问题出在「资源不能再订」和「已有预约该怎么办」是两件事。
+
+基线的 `start_work_order` 只写维修占用，后台按预约状态独立判罚。旧版还在主进程直接改表。新增测试在基线上出现 4 项失败，其中断开资源服务后开始维修仍返回 200。测试提交 `fedd91f` 可以复查。这里没有假定旧代码出自哪位同学或哪轮 AI。
+
+### 方案比较和待确认规则
+
+| 选择 | 对学生的影响 | 处理 |
+| --- | --- | --- |
+| 只禁止新预约 | 已经预约的人仍可能被扣信用 | 排除 |
+| 看到维修占用就取消全部未来预约 | 今天修好也会丢掉明天的预约 | 排除 |
+| 按实际维修持续时间和签到提醒滚动复查 | 临近预约能及时换座，较远预约可能保留 | 本分支采用，提前量待确认 |
+
+维修结束时间未知。SLA 是处理时限，不能用来推断一定修好。沿用首次提醒的提前 15 分钟作为换座保护窗口。维修开始时锁定同座或整室内的有效预约，仅处理结束晚于维修开始且开始不晚于当前时间加 15 分钟的记录。正在使用的学生也收到换座提醒，保留原签到时间。已结束、已取消和已判违约的历史记录不改。若故障已排除但尚未验收，仍视为维修中。
+
+例如 09:55 开始维修，10:00 预约立即免责，12:00 预约先保留。若 11:00 验收，12:00 的预约仍有效。若 11:45 仍在维修，后台在下一轮扫描中免责。已免责的预约不自动复活，以免学生另约后重复占座。代价是即使 09:58 修好，10:00 的旧预约仍已取消。这个提前量和已签到处理需要小组确认。
+
+### 两条状态线
+
+- 工单从 `submitted` 到 `assigned`、`in_repair`、`resolved`、`accepted`。开始前可撤销。`resolved` 代表维修人提交完成，验收后才释放本单占用。评价仍由原报修人提交，重复评价返回 409。
+- 预约从 `confirmed` 或使用中的 `checked_in` 转为 `cancelled_by_maintenance`，`violation` 为 `false`。数据库列为 `VARCHAR(20)`，用 `maintenance_cancel` 存储，接口返回完整状态。审计按预约号记录 M3 和工单号。站内信按预约号去重，已配置 SMTP 且用户留有邮箱才进入邮件队列。
+
+### 跨模块约定与失败行为
+
+1. 前端继续调用 `POST /api/v1/work-orders/{id}/start` 或 `/accept`。主服务先结束本地事务，避免占住 SQLite 写锁等待另一个进程。
+2. 通过 HTTP `PUT` 或 `DELETE /internal/v1/holds/m3/{id}` 请求独立资源服务。服务重新检查登录、角色、归属及状态，从工单取目标。客户端不能自行指定其他座位。
+3. 开始时同一事务内写入 `ResourceHold`、工单状态、受影响预约、审计和通知。验收前补查一次，只释放本单的 M3 占用。后台在提醒和判罚前检查占用，签到与取消路径也检查，防止抢先判罚。
+4. 服务不可达或响应不可信时返回 503。若响应丢失，远端可能已经提交，应先刷新状态。重复开始和验收在相应目标状态下可安全重试。没有本地直写降级路径。
+
+### 功能与证据
+
+| 验收点 | 实现位置 | 自动化证据 |
+| --- | --- | --- |
+| 紧急 2h、较高 8h、普通默认 24h、较低 48h，从报修创建时计时 | `modules/m3_maintenance/policy.py`、`domain.py`、`worker.py` | `test_sla_deadlines_and_escalation` 覆盖到期前、到期和重复扫描。普通沿用 `WORK_ORDER_SLA_HOURS`，存量工单不重算 |
+| 单座与整室、换座通知、跨模块审计、验收后防重复评价 | `modules/m3_maintenance/holds.py`、`domain.py`、`views.py` | `test_protection_and_retry` 两种范围、提前 16 和 15 分钟、历史记录、已签到、无关座位 |
+| HTTP、权限、故障和恢复 | `routers/m3.py`、`resource_client.py`、`resource_service.py` | `test_network_failure_no_local_fallback` 及原有整室验收测试 |
+| 座位带入、状态/等级/位置组合筛选、倒计时和工作台 | `demo/js/m3-repair.js`、`demo/app.js` | `test_m3_browser` 从 A02 报修到验收，含切换等级筛选 |
+
+后端相对路径从 `backend/campus_app` 开始。报修基础流程、评价防重、通知投递和超时调度原已存在。本次主要补分级、网络联动、免责及前端体验。测试使用真实回环 HTTP 和隔离数据库，未连接生产服务。
+
+### 复查命令与变异证据
+
+在仓库根目录运行以下命令。浏览器用例按 README 启用 `RUN_BROWSER_TESTS=1`。独立演示要同时运行主服务、资源服务和 worker。
+
+```sh
+uv run pytest -q backend/tests/test_m3_sla_and_maintenance.py
+uv run pytest -q -k "whole_room_repair or repair_hold"
+```
+
+在一次性副本里只移除 `holds.py` 开始维修时的 `protect_window(db, hold, hold.start_at)`，运行 `pytest -q -k protection_and_retry`。单座、整室均失败，近期开启的预约仍为 `confirmed`，期望 `maintenance_cancel`。原分支保留了调用。这证明即便接口返回成功，测试也能发现遗漏的业务动作。
+
+### 评审清单
+
+- A 与 C 确认提前 15 分钟及已签到处理，讨论工单出现后如何受理异议。
+- D 核对独立服务的鉴权、占用来源与重试。E 核对后台扫描、邮件配置和部署时两个进程共用数据库。
+- 课程规格中统一 24 小时的内容为旧基线，分级与窗口待评审后同步到正式规格。这里不代签人工审查、线上部署或真实邮件送达。
 
 ---
 
@@ -116,20 +169,20 @@
 
 ### 5. 实测验证与变异测试证据（真实执行记录）
 
-> 下述验证结果均基于本分支本地实测输出；具体变异实验细节同步归档于 [mutation-testing-report.md](mutation-testing-report.md)。
+> 下述验证结果均基于本分支本地与 GitHub Actions 实测输出；具体变异实验细节同步归档于 [mutation-testing-report.md](mutation-testing-report.md)。
 
-- **Python 静态检查与行为测试**：`ruff check backend`、`ruff format --check backend`、`pytest -q`（含 `backend/tests/test_agent_gateway_contracts.py`）与空库 Alembic 迁移均通过（详见下方实测摘要）。
-- **DSH 插件契约与实网 HTTP 冒烟**：`node --test optional-agent/dsh-campus-resource/contract.test.mjs`（5/5 通过）、`npm pack --dry-run`（7 个受控文件打包通过），以及针对本机真实运行的 FastAPI+SQLite 服务执行 `smoke-check.mjs` 全流程通过（涵盖发学生令牌 → 查空间目录 → 缺参拦截 → 预览不写库 → 拒绝取消 → 再次预览确认落库 → 两阶段取消清理 → 撤销令牌返回 401）。
-- **防空壳假测试（变异验证）**：在 `agent_gateway/service.py` 故意引入 3 类关键逻辑破坏（`MUT-F1` 移除缺参澄清校验 → 7 组参数化用例立刻转红；`MUT-F2` 绕过 5 分钟过期拦截 → `test_agent_expired_preview_cannot_be_confirmed_and_is_marked_expired` 转红；`MUT-F3` 移除停用座位预览拦截 → `test_agent_preview_blocks_inactive_targets_and_department_rooms` 转红），恢复实现后全量 46 条测试（含 2 条真实 Chrome 浏览器端到端测试）全绿。
+- **Python 静态检查与行为测试**：`ruff check backend`、`ruff format --check backend`、`pytest -q`（含 `backend/tests/test_agent_gateway_contracts.py`）与空库 Alembic 迁移均通过。
+- **DSH 插件契约与实网 HTTP 冒烟**：`node --test optional-agent/dsh-campus-resource/contract.test.mjs`（5/5 通过）、`npm pack --dry-run`（7 个受控文件打包通过），以及针对本机与 CI Docker PostgreSQL 真实运行的 FastAPI 服务执行 `smoke-check.mjs` 全流程通过（涵盖发学生令牌 → 查空间目录 → 缺参拦截 → 预览不写库 → 拒绝取消 → 再次预览确认落库 → 两阶段取消清理 → 撤销令牌返回 401）。
+- **防空壳假测试（变异验证）**：在 `agent_gateway/service.py` 故意引入 3 类关键逻辑破坏（`MUT-F1` 移除缺参澄清校验 → 7 组参数化用例立刻转红；`MUT-F2` 绕过 5 分钟过期拦截 → `test_agent_expired_preview_cannot_be_confirmed_and_is_marked_expired` 转红；`MUT-F3` 移除停用座位预览拦截 → `test_agent_preview_blocks_inactive_targets_and_department_rooms` 转红），恢复实现后全量测试（含真实 Chrome 浏览器端到端测试）全绿。
 - **诚实边界说明**：以上证明了后端网关、Web 确认台、DSH 插件契约与真实 HTTP 调用闭环全部有效；真实课程 DSH 客户端挂载白名单模型（如 `DeepSeek-V4.1-Flash-1017`）的多轮自然语言对话录屏/日志将在真实 DSH 课程演示环境执行后补充留存。
 
-#### 成员 F 本地实测命令与结果摘要
+#### 成员 F 实测命令与结果摘要
 
 | 检查项 | 执行命令 / 范围 | 实际结果 |
 | --- | --- | --- |
-| Python 静态检查与格式化 | `ruff check backend`、`ruff format --check backend` | `All checks passed!`，40 个文件格式合规 |
-| 后端与浏览器全量行为测试 | `RUN_BROWSER_TESTS=1 pytest -q`（真实空库 Alembic 迁移 + Chrome） | **46 passed**（含 `test_agent_gateway_contracts.py` 15 条及 Web 确认抽屉浏览器闭环） |
+| Python 静态检查与格式化 | `ruff check backend`、`ruff format --check backend` | `All checks passed!`，格式全部合规 |
+| 后端与浏览器全量行为测试 | `RUN_BROWSER_TESTS=1 pytest -q`（真实空库 Alembic 迁移 + Chrome） | 全量通过（含 `test_agent_gateway_contracts.py` 15 条及 Web 确认抽屉浏览器闭环） |
 | 空库数据库迁移重放 | `alembic -c backend/alembic.ini upgrade head` | 从空 SQLite 升级至 `6cb13fe2a19d (head)` |
 | DSH 插件契约单测与打包清单 | `node --test contract.test.mjs`、`npm pack --dry-run` | **5/5 通过**；`campus-resource-dsh-plugin@0.2.0` 打包 7 个受控文件（11.8 kB） |
-| DSH 插件真实 HTTP 端到端冒烟 | 启动真实 FastAPI 服务运行 `node smoke-check.mjs` | 通过：`rooms=2, seat=A01, preview/reject/confirm/cancel verified`，撤令牌后返回 `HTTP 401` |
+| DSH 插件真实 HTTP 端到端冒烟 | 本地与 CI 启动真实 FastAPI+PG17 运行 `node smoke-check.mjs` | 通过：`preview/reject/confirm/cancel verified`，撤令牌后返回 `HTTP 401` |
 | 变异测试（防空壳假测试） | 注入 `MUT-F1` / `MUT-F2` / `MUT-F3` 分别运行契约套件 | 3/3 变异均精准击杀转红，恢复后全绿 |
