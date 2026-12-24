@@ -29,7 +29,7 @@ jobs:
         shell: bash
         run: |
           test -n "$APP_SECRET" && test -n "$POSTGRES_PASSWORD" || exit 1
-          export COMPOSE_FILE=compose.yaml:compose.staging.yaml
+          export COMPOSE_FILE=compose.yaml:deploy/compose.staging.yaml
           docker compose up --build --detach --wait
           docker compose exec -T api python -c 'import json, os, urllib.request; assert json.load(urllib.request.urlopen("http://127.0.0.1:8000/health"))["revision"] == os.environ["APP_REVISION"]'
           curl -fsS --max-time 5 "http://127.0.0.1:$MAILPIT_UI_PORT/api/v1/info" >/dev/null

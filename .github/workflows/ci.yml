@@ -54,9 +54,9 @@ jobs:
 
       - name: Build and start a fresh PostgreSQL test environment
         run: |
-          docker compose -f compose.yaml -f compose.staging.yaml config --quiet
+          docker compose -f compose.yaml -f deploy/compose.staging.yaml config --quiet
           APP_SECRET=ci-config-only POSTGRES_PASSWORD=ci-config-only \
-            docker compose -f compose.yaml -f compose.prod.yaml config --quiet
+            docker compose -f compose.yaml -f deploy/compose.prod.yaml config --quiet
           docker compose --project-name campus-ci down --volumes --remove-orphans
           docker compose --project-name campus-ci up --detach --build --wait
 

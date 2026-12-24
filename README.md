@@ -88,6 +88,6 @@ node --test optional-agent/dsh-campus-resource/contract.test.mjs
 
 浏览器验收需先运行 `uv run playwright install chromium`，然后设置 `RUN_BROWSER_TESTS=1` 再执行 pytest。已有 Chrome 时可通过 `CHROMIUM_PATH` 指定可执行文件。验收套件会在回环地址启动真实 HTTP 资源服务和临时 SMTP 收件箱，使用虚构账号测试，不需要外部邮箱。
 
-容器配置见 [Compose](compose.yaml)。[GitHub Actions](https://github.com/yushu212/campus-resource-platform/actions) 运行风格检查、浏览器、迁移、双数据库及临时环境冒烟测试。组内测试环境和生产发布以各自工作流记录为准。
+本地启动使用根目录的 [compose.yaml](compose.yaml)。镜像、环境变量示例和测试、生产配置集中在 [deploy/](deploy/)。[GitHub Actions](https://github.com/yushu212/campus-resource-platform/actions) 运行风格检查、浏览器、迁移、双数据库及临时环境冒烟测试。组内测试环境和生产发布以各自工作流记录为准。
 
 [验证脚本](scripts/README.md) · [部署和回退](docs/04-delivery-and-ethics/deployment.md) · [组内协作规则](AGENTS.md)

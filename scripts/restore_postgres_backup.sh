@@ -13,7 +13,7 @@ if [[ "${CAMPUS_CONFIRM_DATABASE_RESTORE:-}" != "RESTORE" ]]; then
 fi
 gzip -t "$backup_file"
 
-compose=(docker compose -f compose.yaml -f compose.prod.yaml)
+compose=(docker compose -f compose.yaml -f deploy/compose.prod.yaml)
 "${compose[@]}" stop api worker resource
 "${compose[@]}" exec -T db psql -U campus -d postgres -v ON_ERROR_STOP=1 \
   -c "DROP DATABASE IF EXISTS campus WITH (FORCE);" \

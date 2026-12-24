@@ -48,29 +48,34 @@ jobs:
           test -n "$CAMPUS_BACKUP_DIR"
           test "$(git rev-parse "refs/tags/$RELEASE_TAG^{commit}")" = "$(git rev-parse HEAD)"
           echo "APP_REVISION=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          # Previously reviewed tags may still use the old root-level override.
+          override=deploy/compose.prod.yaml
+          if [[ ! -f "$override" ]]; then override=compose.prod.yaml; fi
+          test -f "$override"
+          echo "COMPOSE_FILE=compose.yaml:$override" >> "$GITHUB_ENV"
 
       - name: Start database and save a backup
         run: |
           set -euo pipefail
-          docker compose -f compose.yaml -f compose.prod.yaml up --detach db
+          docker compose up --detach db
           for attempt in $(seq 1 60); do
-            if docker compose -f compose.yaml -f compose.prod.yaml exec -T db pg_isready -U campus -d campus; then break; fi
+            if docker compose exec -T db pg_isready -U campus -d campus; then break; fi
             sleep 2
           done
           mkdir -p "$CAMPUS_BACKUP_DIR"
           backup="$CAMPUS_BACKUP_DIR/campus-$RELEASE_TAG-$GITHUB_RUN_ID.sql.gz"
-          docker compose -f compose.yaml -f compose.prod.yaml exec -T db pg_dump -U campus -d campus | gzip > "$backup"
+          docker compose exec -T db pg_dump -U campus -d campus | gzip > "$backup"
           test -s "$backup"
           gzip -t "$backup"
 
       - name: Build and deploy the approved release
-        run: docker compose -f compose.yaml -f compose.prod.yaml up --detach --build --remove-orphans
+        run: docker compose up --detach --build --remove-orphans
 
       - name: Verify the deployed API health
         run: |
           for attempt in $(seq 1 60); do
-            if docker compose -f compose.yaml -f compose.prod.yaml exec -T api python -c "import json, os, urllib.request; assert json.load(urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3))['revision'] == os.environ['APP_REVISION']"; then exit 0; fi
+            if docker compose exec -T api python -c "import json, os, urllib.request; assert json.load(urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3))['revision'] == os.environ['APP_REVISION']"; then exit 0; fi
             sleep 2
           done
-          docker compose -f compose.yaml -f compose.prod.yaml logs api
+          docker compose logs api
           exit 1
