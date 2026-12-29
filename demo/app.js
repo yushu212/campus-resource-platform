@@ -89,7 +89,7 @@ import { bindRecords as bindHistory } from './js/m1-history.js';
     return `<button class="small-button ${danger ? 'danger' : ''}" type="button" data-action="${escapeHtml(action)}" data-id="${escapeHtml(id)}" ${extra}>${escapeHtml(label)}</button>`;
   }
 
-  const common = { $, getUser: () => currentUser, hasPermission, button, recordCard, emptyState };
+  const common = { $, getUser: () => currentUser, hasPermission, button, recordCard, emptyState, showMessage };
   const refreshApplications = bindClassrooms(common);
   const refreshReservations = bindHistory({ ...common, timeRange });
   const adminPanel = bindAdmin({ loadDirectory, refreshAdmin, showMessage });
@@ -101,7 +101,7 @@ import { bindRecords as bindHistory } from './js/m1-history.js';
       refreshSeatSearch();
       refreshReservations();
     }
-    if (page === 'classrooms') refreshApplications();
+    if (page === 'classrooms' || page === 'operations') refreshApplications();
     if (page === 'repairs') refreshWorkOrders();
     if (page === 'operations') refreshOperations();
     if (page === 'admin') refreshAdmin();
@@ -531,6 +531,7 @@ import { bindRecords as bindHistory } from './js/m1-history.js';
         start_at: $('#classroom-start').value,
         end_at: $('#classroom-end').value,
         purpose: $('#classroom-purpose').value.trim(),
+        attendee_count: Number($('#classroom-attendees').value),
       }));
       event.target.reset();
       showMessage('教室申请已提交，审批完成前不会占用该教室。');

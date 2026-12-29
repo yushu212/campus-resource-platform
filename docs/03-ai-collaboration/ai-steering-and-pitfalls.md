@@ -45,6 +45,14 @@
 
 [终审路由](../../backend/campus_app/routers/m2.py) · [断网与丢回包测试](../../backend/tests/test_course_acceptance.py) · [占用契约](../02-architecture/api-contracts.md)
 
+### B 的补充验收：门槛要和申诉一起设计
+
+提交资格由服务端的 `classroom:create` 权限决定。违约记录达到 3 次时，系统暂停新申请；学生可以为本人一条违约预约提交一次申诉，审批人复核通过后才解除该条记录。这样复核结果会真实影响申请门槛，单靠隐藏按钮不会绕过检查。参加人数也由服务端和教室容量比较。
+
+终审和已批准申请的取消继续经独立资源服务处理。主服务发 HTTP 请求前结束本地事务；测试分别检查终审断网与丢回包重试，并确认取消走远程 DELETE。新增 M2 行为测试覆盖三次门槛、申诉权限、解封和容量上限。
+
+[M2 申请与申诉服务](../../backend/campus_app/modules/m2_classroom/service.py) · [M2 门槛和申诉测试](../../backend/tests/test_m2_threshold_and_appeals.py)
+
 ## 4　C · 维修导致无法签到，谁承担后果
 
 学生预约 10 点的 A01，9 点 55 分座位开始维修。只让座位显示“维修中”，旧预约仍会进入未签到判定。直接取消以后所有预约，又会影响修复后本来可以入座的学生。

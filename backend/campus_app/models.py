@@ -164,6 +164,7 @@ class ClassroomApplication(Base):
     start_at: Mapped[datetime] = mapped_column(DateTime, index=True)
     end_at: Mapped[datetime] = mapped_column(DateTime, index=True)
     purpose: Mapped[str] = mapped_column(String(500))
+    attendee_count: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
     status: Mapped[str] = mapped_column(String(20), default="pending", index=True)
     current_stage: Mapped[int] = mapped_column(Integer, default=1)
     timeout_at: Mapped[datetime] = mapped_column(DateTime, index=True)
@@ -192,6 +193,28 @@ class ApprovalRecord(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now_local)
     application: Mapped[ClassroomApplication] = relationship(back_populates="approvals")
     approver: Mapped[User] = relationship()
+
+
+class ViolationAppeal(Base):
+    """A student's request to review one no-show violation."""
+
+    __tablename__ = "violation_appeals"
+    __table_args__ = (UniqueConstraint("reservation_id", name="uq_violation_appeal_reservation"),)
+
+    id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    reservation_id: Mapped[str] = mapped_column(
+        ForeignKey("reservations.id", ondelete="CASCADE"), index=True
+    )
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    reason: Mapped[str] = mapped_column(String(500))
+    status: Mapped[str] = mapped_column(String(20), default="pending", index=True)
+    reviewer_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    comment: Mapped[str] = mapped_column(String(500), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now_local)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    reservation: Mapped[Reservation] = relationship()
+    applicant: Mapped[User] = relationship(foreign_keys=[user_id])
+    reviewer: Mapped[User | None] = relationship(foreign_keys=[reviewer_id])
 
 
 class ResourceHold(Base):

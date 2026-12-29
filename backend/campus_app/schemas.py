@@ -38,6 +38,20 @@ class ClassroomApplicationInput(BaseModel):
     start_at: datetime
     end_at: datetime
     purpose: str = Field(min_length=5, max_length=500)
+    attendee_count: int = Field(default=1, ge=1, le=1000)
+
+
+class ViolationAppealInput(BaseModel):
+    """Reason a student gives for appealing a recorded violation."""
+
+    reason: str = Field(min_length=5, max_length=500)
+
+
+class ViolationAppealDecisionInput(BaseModel):
+    """Reviewer decision for a violation appeal."""
+
+    decision: str = Field(pattern="^(approve|reject)$")
+    comment: str = Field(default="", max_length=500)
 
 
 class FinalApprovalInput(BaseModel):

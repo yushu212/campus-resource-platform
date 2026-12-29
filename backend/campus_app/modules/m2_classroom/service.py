@@ -6,7 +6,7 @@ from collections.abc import Callable
 from datetime import datetime, timedelta
 
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from campus_app.clock import now_local
@@ -24,13 +24,17 @@ from campus_app.domain import (
 from campus_app.models import (
     ApprovalRecord,
     ClassroomApplication,
+    Reservation,
     Room,
     User,
+    ViolationAppeal,
 )
 from campus_app.rbac import can_access_room, has_permission
 from campus_app.schemas import (
     ClassroomApplicationInput,
 )
+
+MAX_CLASSROOM_VIOLATIONS = 3
 
 
 def expire_application(db: Session, application: ClassroomApplication, current: datetime) -> bool:
@@ -56,12 +60,21 @@ def create_classroom_application(
     """Submit a two-stage classroom request without blocking seats yet."""
     if not has_permission(db, user, "classroom:create"):
         raise HTTPException(403, "只有学生账号可以提交教室申请")
+    violation_count = db.scalar(
+        select(func.count(Reservation.id)).where(
+            Reservation.user_id == user.id, Reservation.violation.is_(True)
+        )
+    )
+    if violation_count >= MAX_CLASSROOM_VIOLATIONS:
+        raise HTTPException(403, f"违约记录已达 {MAX_CLASSROOM_VIOLATIONS} 次，请先申诉并等待复核")
     validate_range(data.start_at, data.end_at)
     room = db.get(Room, data.room_id, with_for_update=True)
-    if room is None or not room.active:
+    if room is None or not room.active or room.room_type != "classroom":
         raise HTTPException(404, "没有找到可申请的空间")
     if not can_access_room(db, user, room):
         raise HTTPException(404, "没有找到可申请的空间")
+    if data.attendee_count > room.capacity:
+        raise HTTPException(422, f"参加人数不能超过教室容量 {room.capacity} 人")
     if not room_hours_allow(room, data.start_at, data.end_at):
         raise HTTPException(422, f"该教室开放时间为 {room.open_time}–{room.close_time}")
     conflict = find_room_conflict(db, room, data.start_at, data.end_at)
@@ -74,6 +87,7 @@ def create_classroom_application(
         start_at=data.start_at,
         end_at=data.end_at,
         purpose=data.purpose,
+        attendee_count=data.attendee_count,
         status="pending",
         current_stage=1,
         timeout_at=now_local() + timedelta(hours=APPROVAL_TIMEOUT_HOURS),
@@ -104,6 +118,82 @@ def create_classroom_application(
         f"classroom:{application.id}:submitted",
     )
     return application
+
+
+def create_violation_appeal(
+    db: Session, user: User, reservation_id: str, reason: str
+) -> ViolationAppeal:
+    if not has_permission(db, user, "reservation:appeal_own"):
+        raise HTTPException(403, "当前账号没有申诉违约记录的权限")
+    reservation = db.get(Reservation, reservation_id, with_for_update=True)
+    if reservation is None or reservation.user_id != user.id:
+        raise HTTPException(404, "没有找到本人预约")
+    if not reservation.violation:
+        raise HTTPException(409, "该预约没有可申诉的违约记录")
+    previous = db.scalar(
+        select(ViolationAppeal).where(ViolationAppeal.reservation_id == reservation_id)
+    )
+    if previous:
+        raise HTTPException(409, "该预约已经提交过申诉")
+    appeal = ViolationAppeal(
+        id=new_id("APL"), reservation_id=reservation.id, user_id=user.id, reason=reason
+    )
+    db.add(appeal)
+    write_audit(db, user.id, "violation_appeal.created", "violation_appeal", appeal.id)
+    for reviewer in db.scalars(select(User).where(User.active.is_(True))):
+        if has_permission(db, reviewer, "classroom:appeal_review"):
+            notify(
+                db,
+                reviewer.id,
+                "approval",
+                "有新的违约申诉待复核",
+                f"申诉 {appeal.id} 正在等待人工复核。",
+                appeal.id,
+                f"violation-appeal:{appeal.id}:pending:{reviewer.id}",
+            )
+    notify(
+        db,
+        user.id,
+        "approval",
+        "违约申诉已提交",
+        f"申诉 {appeal.id} 已提交，复核通过后会解除对应违约记录。",
+        appeal.id,
+        f"violation-appeal:{appeal.id}:submitted",
+    )
+    return appeal
+
+
+def decide_violation_appeal(
+    db: Session, user: User, appeal: ViolationAppeal, decision: str, comment: str
+) -> ViolationAppeal:
+    if not has_permission(db, user, "classroom:appeal_review"):
+        raise HTTPException(403, "当前账号没有审核违约申诉的权限")
+    if appeal.status != "pending":
+        raise HTTPException(409, "该申诉已经处理")
+    appeal.status = "approved" if decision == "approve" else "rejected"
+    appeal.reviewer_id = user.id
+    appeal.comment = comment
+    appeal.reviewed_at = now_local()
+    if decision == "approve":
+        appeal.reservation.violation = False
+    write_audit(
+        db,
+        user.id,
+        f"violation_appeal.{appeal.status}",
+        "violation_appeal",
+        appeal.id,
+        {"comment": comment},
+    )
+    notify(
+        db,
+        appeal.user_id,
+        "approval",
+        "违约申诉复核完成",
+        "申诉已通过，违约记录已解除。" if decision == "approve" else "申诉未通过。",
+        appeal.id,
+        f"violation-appeal:{appeal.id}:reviewed",
+    )
+    return appeal
 
 
 def decide_classroom_application(

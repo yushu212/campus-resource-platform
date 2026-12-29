@@ -11,6 +11,10 @@
 | GET /admin/overview | metrics:read | 汇总数量。有效预约只计未结束的 confirmed 和 checked_in |
 | GET /admin/analytics?date=2026-12-25&room_id=C201 | metrics:read | 日期和空间可省略，默认校园当天、所有启用房间。返回 date、options、summary、rooms、hourly |
 | GET /seats | 登录且满足空间可见范围 | blocked_by 给出 module、source_id 和 reason，无占用时为空 |
+| POST /classroom-applications | classroom:create | 申请字段包括 `room_id`、起止时间、`purpose` 和 `attendee_count`；人数不能超过房间容量，违约次数达到 3 次时拒绝申请 |
+| GET /violation-appeals | 本人或 classroom:appeal_review | 学生查看自己的申诉；审批人查看待复核申诉 |
+| POST /reservations/{id}/violation-appeals | reservation:appeal_own | 为本人一条违约预约提交一次申诉 |
+| POST /violation-appeals/{id}/decision | classroom:appeal_review | `decision` 为 `approve` 或 `reject`；通过后解除该预约的违约记录并写审计 |
 
 **统计口径**　按校园本地日期计算，使用当前启用座位、房间开放时间和仍有效的占用。一个座位开放一小时为一个座时。每座按实际重叠秒数裁剪，先扣除 M3 维修区间的并集，再合并 M1 有效预约与 M2 整室占用，每座每秒至多统计一次。可用时长包含已约时长。利用率等于已约时长除以可用时长，跨房间按时长加权。可用时长为零时返回 null，页面显示横线。统计仅反映当前记录中的排期，不能还原历史目录、已释放的维修时间或实际到场人数。
 
