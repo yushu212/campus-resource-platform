@@ -89,9 +89,9 @@ import { bindRecords as bindHistory } from './js/m1-history.js';
     return `<button class="small-button ${danger ? 'danger' : ''}" type="button" data-action="${escapeHtml(action)}" data-id="${escapeHtml(id)}" ${extra}>${escapeHtml(label)}</button>`;
   }
 
-  const common = { $, getUser: () => currentUser, hasPermission, button, recordCard, emptyState, showMessage };
+  const common = { $, getUser: () => currentUser, hasPermission, button, recordCard, emptyState, showMessage, timeRange };
   const refreshApplications = bindClassrooms(common);
-  const refreshReservations = bindHistory({ ...common, timeRange });
+  const refreshReservations = bindHistory(common);
   const adminPanel = bindAdmin({ loadDirectory, refreshAdmin, showMessage });
 
   function setPage(page) {
@@ -101,7 +101,7 @@ import { bindRecords as bindHistory } from './js/m1-history.js';
       refreshSeatSearch();
       refreshReservations();
     }
-    if (page === 'classrooms' || page === 'operations') refreshApplications();
+    if (page === 'classrooms') refreshApplications();
     if (page === 'repairs') refreshWorkOrders();
     if (page === 'operations') refreshOperations();
     if (page === 'admin') refreshAdmin();
@@ -186,7 +186,7 @@ import { bindRecords as bindHistory } from './js/m1-history.js';
   }
 
   async function refreshSeatSearch() {
-    if (!currentUser) return;
+    if (!currentUser || !$('#seat-date').value) return;
     const version = ++searchVersion;
     $('#repeat-seat-panel').hidden = !repeatSeatId;
     $('#repeat-seat-label').textContent = repeatSeatId ? `再次预约原座 ${repeatSeatId}` : '';
@@ -434,6 +434,7 @@ import { bindRecords as bindHistory } from './js/m1-history.js';
   async function activateSession(user) {
     repeatSeatId = null;
     currentUser = user;
+    $('#main-nav').innerHTML = '';
     $$('.repair-filters').forEach((node) => node.remove());
     $('#login-view').hidden = true;
     $('#app-view').hidden = false;
@@ -498,6 +499,7 @@ import { bindRecords as bindHistory } from './js/m1-history.js';
     try { await api('/api/v1/auth/logout', { method: 'POST' }); } catch { /* Clear the local view either way. */ }
     currentUser = null;
     adminPanel.reset();
+    $('#main-nav').innerHTML = '';
     $('#app-view').hidden = true;
     $('#header-user').hidden = true;
     $('#login-view').hidden = false;

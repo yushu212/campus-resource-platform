@@ -1,6 +1,6 @@
 import { api, escapeHtml, jsonOptions } from './api-client.js';
 
-export function bindRecords({ $, getUser, hasPermission, button, recordCard, emptyState, showMessage }) {
+export function bindRecords({ $, getUser, hasPermission, button, recordCard, emptyState, showMessage, timeRange }) {
   async function refreshApplications(container = '#classroom-list', pendingOnly = false) {
     if (!getUser()) return;
     try {
@@ -27,7 +27,7 @@ export function bindRecords({ $, getUser, hasPermission, button, recordCard, emp
           ? `当前第${row.current_stage}级审批 · 截止 ${escapeHtml(row.timeout_at.replace('T', ' '))}`
           : `审批结束：${statusLabels[row.status] || escapeHtml(row.status)}`;
         return recordCard({
-          title: `${row.room_name} · ${row.start_at}–${row.end_at}`,
+          title: `${row.room_name} · ${timeRange ? timeRange(row.start_at, row.end_at) : `${row.start_at}–${row.end_at}`}`,
           meta: `${escapeHtml(row.id)} · 申请人 ${escapeHtml(row.applicant_name)} · ${escapeHtml(row.purpose)} · ${row.attendee_count} 人`,
           middle: `${progress}${approvals ? `；${approvals}` : ''}`,
           status: row.status,
